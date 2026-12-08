@@ -30,6 +30,8 @@ import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 import { PRODUCTS } from '../data/products';
 import { apiClient, API_ENDPOINTS } from '../config';
+import { OrdersListSkeleton } from '../components/common/BrandLoader';
+import { ProductPhotoFrame } from '../components/common/ProductPhotoFrame';
 
 export const Account = () => {
   const navigate = useNavigate();
@@ -644,7 +646,9 @@ export const Account = () => {
                   </div>
 
                   <div className="space-y-3">
-                    {orders.length === 0 ? (
+                    {isLoadingOrders ? (
+                      <OrdersListSkeleton count={2} />
+                    ) : orders.length === 0 ? (
                       <div className="bg-white rounded-2xl border border-stone-200/90 shadow-sm p-8 text-center space-y-3">
                         <div className="w-12 h-12 rounded-full bg-[#FAF7F2] border border-[#D4AF37]/30 flex items-center justify-center mx-auto text-[#09231A]">
                           <ShoppingBag className="w-5 h-5 text-[#D4AF37]" />
@@ -969,14 +973,9 @@ export const Account = () => {
                             className="bg-white rounded-2xl overflow-hidden border border-stone-200/80 shadow-xs hover:shadow-md transition-shadow flex flex-col group"
                           >
                             {/* Image */}
-                            <div className="relative aspect-[3/4] bg-[#FAF6F0] overflow-hidden">
+                            <div className="relative aspect-[3/4] bg-[#F7F3EB] overflow-hidden">
                               <Link to={`/product/${prodKey}`} className="block w-full h-full">
-                                <img
-                                  src={pImg}
-                                  alt={p.name}
-                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                  loading="lazy"
-                                />
+                                <ProductPhotoFrame src={pImg} alt={p.name} />
                               </Link>
                               <button
                                 type="button"
@@ -1039,7 +1038,9 @@ export const Account = () => {
                 </div>
 
                 <div className="space-y-4">
-                  {orders.length === 0 ? (
+                  {isLoadingOrders ? (
+                    <OrdersListSkeleton count={3} />
+                  ) : orders.length === 0 ? (
                     <div className="py-16 text-center space-y-4">
                       <div className="w-16 h-16 rounded-full bg-[#FAF7F2] border border-[#D4AF37]/40 flex items-center justify-center mx-auto text-[#09231A]">
                         <ShoppingBag className="w-7 h-7 text-[#D4AF37]" />

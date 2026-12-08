@@ -12,10 +12,16 @@ export const AdminLogin = () => {
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
-  const { login } = useAdmin();
+  const { login, isAuthenticated, isAuthChecking } = useAdmin();
   const navigate = useNavigate();
 
-  const handleLoginSubmit = (e) => {
+  React.useEffect(() => {
+    if (!isAuthChecking && isAuthenticated) {
+      navigate('/admin/dashboard', { replace: true });
+    }
+  }, [isAuthenticated, isAuthChecking, navigate]);
+
+  const handleLoginSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
     setSuccessMsg('');
@@ -27,16 +33,17 @@ export const AdminLogin = () => {
 
     setIsLoading(true);
 
-    // Simulate authentication processing
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      await login(email, password);
       setSuccessMsg('Authentication confirmed! Redirecting to Royal Atelier Dashboard...');
-      login(email, password);
-
       setTimeout(() => {
         navigate('/admin/dashboard');
-      }, 700);
-    }, 900);
+      }, 500);
+    } catch (err) {
+      setErrorMsg(err?.message || 'Invalid credentials. Please verify your admin email and password.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (

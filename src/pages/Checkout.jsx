@@ -278,8 +278,18 @@ export const Checkout = () => {
         throw new Error('Unable to connect to Razorpay payment gateway. Please check your network or try another method.');
       }
 
-      // Step A: Create Order on Razorpay via NestJS Backend
+      // Step A: Create Order on Razorpay via NestJS Backend (Server calculates canonical price from DB)
       const res = await apiClient.post(API_ENDPOINTS.ORDERS.RAZORPAY_CREATE_ORDER, {
+        items: items.map((it) => ({
+          id: it.product.id || it.product._id,
+          name: it.product.name,
+          size: it.size || 'Standard',
+          quantity: it.quantity,
+          price: it.product.price,
+          customStitching: it.customStitching,
+          stitchingFee: it.stitchingFee || 0,
+        })),
+        couponCode: couponCode || '',
         amount: finalTotal,
         receipt: `rcpt_${Date.now().toString().slice(-8)}`,
       });

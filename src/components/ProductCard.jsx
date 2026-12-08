@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Heart, ShoppingBag, Eye, Star, Crown, Minus, Plus, Zap } from 'lucide-react';
 import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
-import { resolveProductImageUrl } from '../config';
+import { ProductPhotoFrame } from './common/ProductPhotoFrame';
 
 const CardActionButtons = ({
   product,
@@ -250,17 +250,10 @@ export const ProductCard = ({
       <article className="group relative bg-white rounded-2xl overflow-hidden border border-[#E6DEC8] shadow-[0_12px_36px_rgba(9,35,26,0.06)] hover:shadow-[0_24px_56px_rgba(9,35,26,0.12)] hover:border-[#D4AF37]/70 transition-all duration-400 grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-5 relative h-[320px] sm:h-[360px] lg:h-[390px] overflow-hidden bg-[#F7F3EB]">
           <Link to={`/product/${product.id}`} state={{ product }} className="block w-full h-full">
-            <img
-              src={resolveProductImageUrl(product.homeImage || product.cardImage || product.images?.[0])}
+            <ProductPhotoFrame
+              src={product.homeImage || product.cardImage || product.images?.[0]}
               alt={product.name}
-              className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700 ease-out"
-              loading="lazy"
-              onError={(e) => {
-                e.target.onerror = null;
-                if (!e.target.src.includes('05_shop_product_card_1')) {
-                  e.target.src = '/images/05_shop_product_card_1.jpg';
-                }
-              }}
+              theme="light"
             />
           </Link>
 
@@ -557,17 +550,10 @@ export const ProductCard = ({
 
         <div className="lg:col-span-5 relative h-[320px] sm:h-[360px] lg:h-[390px] overflow-hidden bg-[#071F17] order-1 lg:order-2 border-b lg:border-b-0 lg:border-l border-[#D4AF37]/25">
           <Link to={`/product/${product.id}`} state={{ product }} className="block w-full h-full">
-            <img
-              src={resolveProductImageUrl(product.homeImage || product.cardImage || product.images?.[0])}
+            <ProductPhotoFrame
+              src={product.homeImage || product.cardImage || product.images?.[0]}
               alt={product.name}
-              className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700 ease-out"
-              loading="lazy"
-              onError={(e) => {
-                e.target.onerror = null;
-                if (!e.target.src.includes('05_shop_product_card_1')) {
-                  e.target.src = '/images/05_shop_product_card_1.jpg';
-                }
-              }}
+              theme="dark"
             />
           </Link>
 
@@ -607,19 +593,12 @@ export const ProductCard = ({
   if (variant === 'atelier') {
     return (
       <article className="group relative bg-white rounded-2xl overflow-hidden border border-[#E6DEC8] shadow-[0_8px_28px_rgba(9,35,26,0.05)] hover:shadow-[0_22px_50px_rgba(9,35,26,0.12)] hover:border-[#D4AF37]/65 hover:-translate-y-1 transition-all duration-400 flex flex-col">
-        <div className="relative aspect-[4/4.6] overflow-hidden bg-[#F7F3EB]">
+        <div className="relative aspect-[3/4] overflow-hidden bg-[#F7F3EB]">
           <Link to={`/product/${product.id}`} state={{ product }} className="block w-full h-full">
-            <img
-              src={resolveProductImageUrl(product.cardImage || product.images?.[0])}
+            <ProductPhotoFrame
+              src={product.cardImage || product.images?.[0]}
               alt={product.name}
-              className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700 ease-out"
-              loading="lazy"
-              onError={(e) => {
-                e.target.onerror = null;
-                if (!e.target.src.includes('05_shop_product_card_1')) {
-                  e.target.src = '/images/05_shop_product_card_1.jpg';
-                }
-              }}
+              theme="light"
             />
           </Link>
 
@@ -748,19 +727,12 @@ export const ProductCard = ({
   if (variant === 'royal') {
     return (
       <article className="group relative bg-[#0E2F23] rounded-2xl overflow-hidden border border-[#D4AF37]/30 shadow-[0_12px_36px_rgba(0,0,0,0.28)] hover:border-[#D4AF37]/85 hover:shadow-[0_22px_54px_rgba(212,175,55,0.18)] hover:-translate-y-1.5 transition-all duration-400 flex flex-col">
-        <div className="relative aspect-[4/4.6] overflow-hidden bg-[#071F17] border-b border-[#D4AF37]/20">
+        <div className="relative aspect-[3/4] overflow-hidden bg-[#071F17] border-b border-[#D4AF37]/20">
           <Link to={`/product/${product.id}`} state={{ product }} className="block w-full h-full">
-            <img
-              src={resolveProductImageUrl(product.cardImage || product.images?.[0])}
+            <ProductPhotoFrame
+              src={product.cardImage || product.images?.[0]}
               alt={product.name}
-              className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700 ease-out"
-              loading="lazy"
-              onError={(e) => {
-                e.target.onerror = null;
-                if (!e.target.src.includes('05_shop_product_card_1')) {
-                  e.target.src = '/images/05_shop_product_card_1.jpg';
-                }
-              }}
+              theme="dark"
             />
           </Link>
 
@@ -893,20 +865,13 @@ export const ProductCard = ({
 
   return (
     <div className="group relative bg-white rounded-xl overflow-hidden border border-[#D4AF37]/20 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col">
-      {/* Image Container (Optimized 4:5 ratio with object-cover) */}
-      <div className="relative aspect-[4/5] overflow-hidden bg-[#FAF7F2]">
+      {/* Image Container (3:4 portrait ratio with full-frame model view) */}
+      <div className="relative aspect-[3/4] overflow-hidden bg-[#F7F3EB]">
         <Link to={`/product/${product.id}`} state={{ product }} className="block w-full h-full">
-          <img
-            src={resolveProductImageUrl(product.cardImage || product.images?.[0])}
+          <ProductPhotoFrame
+            src={product.cardImage || product.images?.[0]}
             alt={product.name}
-            className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
-            loading="lazy"
-            onError={(e) => {
-              e.target.onerror = null;
-              if (!e.target.src.includes('05_shop_product_card_1')) {
-                e.target.src = '/images/05_shop_product_card_1.jpg';
-              }
-            }}
+            theme="light"
           />
         </Link>
 

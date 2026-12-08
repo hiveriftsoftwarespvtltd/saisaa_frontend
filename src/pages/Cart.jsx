@@ -257,6 +257,8 @@ export const Cart = () => {
                                 '/images/hero-model.jpg'
                               }
                               alt={item.product?.name || 'Product'}
+                              loading="lazy"
+                              decoding="async"
                               className="w-full h-full object-cover"
                             />
                           </Link>

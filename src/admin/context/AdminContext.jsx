@@ -166,27 +166,76 @@ const normalizeProduct = (p) => {
   };
 };
 
+const parseJwt = (token) => {
+  try {
+    const base64Url = token.split('.')[1];
+    if (!base64Url) return null;
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split('')
+        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
+    );
+    return JSON.parse(jsonPayload);
+  } catch {
+    return null;
+  }
+};
+
+const verifyInitialAdminAuth = () => {
+  try {
+    const stored = localStorage.getItem('saisaa_admin_logged_in');
+    const token = localStorage.getItem('saisaa_token');
+
+    // Strict default: must be explicitly 'true' and have a valid token string
+    if (stored !== 'true' || !token || typeof token !== 'string') {
+      return false;
+    }
+
+    const payload = parseJwt(token);
+    if (!payload) {
+      return false;
+    }
+
+    // Check JWT expiration
+    if (payload.exp && payload.exp * 1000 <= Date.now()) {
+      localStorage.removeItem('saisaa_admin_logged_in');
+      localStorage.removeItem('saisaa_admin_user');
+      localStorage.removeItem('saisaa_token');
+      return false;
+    }
+
+    // Strictly enforce admin role
+    if (payload.role !== 'admin') {
+      localStorage.removeItem('saisaa_admin_logged_in');
+      localStorage.removeItem('saisaa_admin_user');
+      return false;
+    }
+
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 const AdminContext = createContext(null);
 
 export const AdminProvider = ({ children }) => {
-  // Simulated Authentication State (persists across reloads via localStorage)
-  const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    try {
-      const stored = localStorage.getItem('saisaa_admin_logged_in');
-      return stored !== null ? stored === 'true' : true; // default true for immediate developer preview
-    } catch {
-      return true;
-    }
-  });
+  // Authentication State strictly defaulting to false unless valid admin JWT exists
+  const [isAuthenticated, setIsAuthenticated] = useState(() => verifyInitialAdminAuth());
 
   const [adminUser, setAdminUser] = useState(() => {
     try {
+      if (!verifyInitialAdminAuth()) return null;
       const stored = localStorage.getItem('saisaa_admin_user');
-      return stored ? JSON.parse(stored) : INITIAL_ADMIN_USER;
+      return stored ? JSON.parse(stored) : null;
     } catch {
-      return INITIAL_ADMIN_USER;
+      return null;
     }
   });
+
+  const [isAuthChecking, setIsAuthChecking] = useState(() => verifyInitialAdminAuth());
 
   // Live Reactive Domain Datasets (Initialized as empty for live database)
   const [products, setProducts] = useState([]);
@@ -235,7 +284,7 @@ export const AdminProvider = ({ children }) => {
     try {
       setIsLoadingProducts(true);
       setProductError(null);
-      const res = await apiClient.get(API_ENDPOINTS.PRODUCTS.LIST(100));
+      const res = await apiClient.get(API_ENDPOINTS.PRODUCTS.LIST(500));
       const items = res?.data?.items || res?.data;
       if (Array.isArray(items)) {
         const normalized = items.map(normalizeProduct);
@@ -560,6 +609,7 @@ export const AdminProvider = ({ children }) => {
   ]);
 
   useEffect(() => {
+    if (!isAuthenticated) return;
     fetchCategories();
     fetchProducts();
     fetchOrders();
@@ -571,6 +621,7 @@ export const AdminProvider = ({ children }) => {
     fetchHeroBanners();
     fetchContent();
   }, [
+    isAuthenticated,
     fetchCategories,
     fetchProducts,
     fetchOrders,
@@ -964,32 +1015,124 @@ export const AdminProvider = ({ children }) => {
   // Admin In-App Toast Stack
   const [adminToasts, setAdminToasts] = useState([]);
 
-  const showAdminToast = (message, type = 'success') => {
+  const showAdminToast = useCallback((message, type = 'success') => {
     const id = Date.now() + Math.random();
     setAdminToasts((prev) => [...prev, { id, message, type }]);
     setTimeout(() => {
       setAdminToasts((prev) => prev.filter((t) => t.id !== id));
     }, 3500);
-  };
+  }, []);
 
   const removeAdminToast = (id) => {
     setAdminToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
+  const logout = useCallback(() => {
+    setIsAuthenticated(false);
+    setAdminUser(null);
+    localStorage.removeItem('saisaa_admin_logged_in');
+    localStorage.removeItem('saisaa_admin_user');
+    localStorage.removeItem('saisaa_token');
+    showAdminToast('You have logged out of SAISAA Admin', 'info');
+  }, [showAdminToast]);
+
   // Auth Operations
-  const login = (_email, _password) => {
-    // Static simulation: accepts any valid formatted credentials or mock default
-    setIsAuthenticated(true);
-    localStorage.setItem('saisaa_admin_logged_in', 'true');
-    showAdminToast('Welcome back, Royal Administrator!', 'success');
-    return { success: true };
+  const login = async (email, password) => {
+    try {
+      const cleanEmail = (email || '').trim().toLowerCase();
+      const res = await apiClient.post(API_ENDPOINTS.AUTH.LOGIN, {
+        email: cleanEmail,
+        password,
+      });
+
+      const token = res?.data?.token || res?.token;
+      const user = res?.data?.user || res?.user || res?.data;
+
+      if (!token) {
+        throw new Error('Authentication token was not provided by server');
+      }
+
+      if (!user || user.role !== 'admin') {
+        throw new Error('Access denied: You do not possess administrator credentials.');
+      }
+
+      localStorage.setItem('saisaa_token', token);
+      localStorage.setItem('saisaa_admin_logged_in', 'true');
+
+      const adminProfile = {
+        id: user._id || user.id,
+        name: user.fullName || user.name || 'SAISAA Administrator',
+        email: user.email || cleanEmail,
+        role: 'Administrator',
+        phone: user.phone || '',
+      };
+      setAdminUser(adminProfile);
+      localStorage.setItem('saisaa_admin_user', JSON.stringify(adminProfile));
+      setIsAuthenticated(true);
+      setIsAuthChecking(false);
+
+      showAdminToast('Welcome back, Royal Administrator!', 'success');
+      return { success: true };
+    } catch (err) {
+      const errorMsg =
+        err?.response?.data?.message || err?.message || 'Authentication failed. Please check credentials.';
+      showAdminToast(errorMsg, 'error');
+      throw new Error(errorMsg);
+    }
   };
 
-  const logout = () => {
-    setIsAuthenticated(false);
-    localStorage.setItem('saisaa_admin_logged_in', 'false');
-    showAdminToast('You have logged out of SAISAA Admin', 'info');
-  };
+  // Background verification against server /auth/me
+  useEffect(() => {
+    let isMounted = true;
+    const verifySession = async () => {
+      const token = localStorage.getItem('saisaa_token');
+      if (!token || !verifyInitialAdminAuth()) {
+        if (isMounted) {
+          setIsAuthenticated(false);
+          setAdminUser(null);
+          setIsAuthChecking(false);
+        }
+        return;
+      }
+
+      try {
+        const res = await apiClient.get(API_ENDPOINTS.AUTH.ME);
+        const me = res?.data || res;
+        if (me && me.role === 'admin') {
+          if (isMounted) {
+            const profile = {
+              id: me._id || me.id,
+              name: me.fullName || me.name || 'SAISAA Administrator',
+              email: me.email,
+              role: 'Administrator',
+              phone: me.phone || '',
+            };
+            setAdminUser(profile);
+            localStorage.setItem('saisaa_admin_user', JSON.stringify(profile));
+            setIsAuthenticated(true);
+          }
+        } else {
+          if (isMounted) {
+            logout();
+          }
+        }
+      } catch (err) {
+        if (isMounted) {
+          logout();
+        }
+      } finally {
+        if (isMounted) {
+          setIsAuthChecking(false);
+        }
+      }
+    };
+
+    verifySession();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [logout]);
 
   const updateAdminProfile = (updated) => {
     const nextUser = { ...adminUser, ...updated };
@@ -1830,6 +1973,7 @@ export const AdminProvider = ({ children }) => {
     <AdminContext.Provider
       value={{
         isAuthenticated,
+        isAuthChecking,
         adminUser,
         login,
         logout,

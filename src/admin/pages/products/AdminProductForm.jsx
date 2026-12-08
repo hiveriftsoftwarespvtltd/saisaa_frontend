@@ -1,99 +1,49 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Save, Crown, X, Plus, Check, Tags, RefreshCw, Trash2, Scissors, Image as ImageIcon, Copy } from 'lucide-react';
 import { useAdmin } from '../../context/AdminContext';
 import { PageHeader } from '../../components/common/PageHeader';
 import { ProductMediaUpload } from '../../components/products/ProductMediaUpload';
 
-export const AdminProductForm = () => {
-  const { id } = useParams();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { products, addProduct, updateProduct, categories } = useAdmin();
+const resolveCanonicalCategoryName = (rawCategory, categories = []) => {
+  const clean = String(rawCategory || '')
+    .toLowerCase()
+    .replace(/[-_]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
-  const isEditing = Boolean(id);
-  const existingProduct = isEditing ? products.find((p) => p.id === id) : null;
-  const duplicateSource = !isEditing && location.state?.duplicateFrom ? location.state.duplicateFrom : null;
+  if (!clean) return categories?.[0]?.name || 'Stitched Suits';
 
-  const [hasSizePricing, setHasSizePricing] = useState(() => {
-    const source = existingProduct || duplicateSource;
-    return Boolean(source?.sizeVariants && source.sizeVariants.length > 0);
+  const matched = (categories || []).find((c) => {
+    const cName = String(c?.name || c || '')
+      .toLowerCase()
+      .replace(/[-_]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const cSlug = String(c?.slug || '')
+      .toLowerCase()
+      .replace(/[-_]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return cName === clean || cSlug === clean;
   });
-  const [customSizeInput, setCustomSizeInput] = useState('');
 
-  // Form State initialized directly
-  const [formData, setFormData] = useState(() => {
-    const source = existingProduct || duplicateSource;
-    if (source) {
-      const initialCover =
-        source.cardImage ||
-        source.coverImage ||
-        source.images?.[0] ||
-        '';
-      const isDuplicate = !existingProduct && Boolean(duplicateSource);
-      const cleanName = (source.name || '')
-        .replace(/\s*\((?:copy|duplicate)\)/gi, '')
-        .trim();
+  if (matched) return matched.name || matched;
 
-      let cleanSku = '';
-      if (source.sku) {
-        const strippedSku = source.sku.replace(/-COPY/gi, '').trim();
-        if (isDuplicate) {
-          const numMatch = strippedSku.match(/^(.*?)(\d+)$/);
-          if (numMatch) {
-            cleanSku = `${numMatch[1]}${Math.floor(1000 + Math.random() * 9000)}`;
-          } else {
-            cleanSku = `${strippedSku}-${Math.floor(100 + Math.random() * 900)}`;
-          }
-        } else {
-          cleanSku = strippedSku;
-        }
-      } else if (isDuplicate) {
-        cleanSku = `SAI-${Date.now().toString().slice(-4)}`;
-      }
+  if (clean === 'stitched suits' || clean === 'suits') return 'Stitched Suits';
+  if (clean === 'unstitched suits') return 'Unstitched Suits';
+  if (clean === 'sarees' || clean === 'saree') return 'Sarees';
 
-      return {
-        name: cleanName,
-        sku: cleanSku,
-        description: source.description || '',
-        category: source.category || 'Stitched Suits',
-        subCategory:
-          typeof source.subCategory === 'object' && source.subCategory !== null
-            ? source.subCategory.name || ''
-            : source.subCategory || '',
-        price: source.price || '',
-        originalPrice: source.originalPrice || '',
-        stock: source.stock?.toString() || '15',
-        lowStockThreshold: source.lowStockThreshold?.toString() || '5',
-        fabric: source.fabric || '',
-        color: source.color || '',
-        work: source.work || '',
-        care: source.care || 'Dry clean only.',
-        features:
-          Array.isArray(source.features) && source.features.length > 0
-            ? source.features
-            : [''],
-        isFreeSize:
-          Boolean(source.isFreeSize) ||
-          (Array.isArray(source.sizes) && source.sizes.includes('Free Size')),
-        sizes: source.sizes || ['M', 'L'],
-        sizeVariants: source.sizeVariants || [],
-        status: source.status || 'Active',
-        isFeatured: isDuplicate ? false : Boolean(source.isFeatured),
-        isBestSeller: isDuplicate ? false : Boolean(source.isBestSeller),
-        cardImage: initialCover,
-        coverImage: initialCover,
-        images:
-          Array.isArray(source.images) && source.images.length > 0
-            ? source.images
-            : (initialCover ? [initialCover] : []),
-      };
-    }
+  return rawCategory;
+};
+
+const buildFormDataFromSource = (source, isDuplicate, categories) => {
+  if (!source) {
     return {
       name: '',
       sku: '',
       description: '',
-      category: 'Stitched Suits',
+      category: resolveCanonicalCategoryName('Stitched Suits', categories),
       subCategory: '3 pcs set',
       price: '',
       originalPrice: '',
@@ -119,7 +69,120 @@ export const AdminProductForm = () => {
       coverImage: '',
       images: [],
     };
+  }
+
+  const initialCover =
+    source.cardImage ||
+    source.coverImage ||
+    source.images?.[0] ||
+    '';
+  const cleanName = (source.name || '')
+    .replace(/\s*\((?:copy|duplicate)\)/gi, '')
+    .trim();
+
+  let cleanSku = '';
+  if (source.sku) {
+    const strippedSku = source.sku.replace(/-COPY/gi, '').trim();
+    if (isDuplicate) {
+      const numMatch = strippedSku.match(/^(.*?)(\d+)$/);
+      if (numMatch) {
+        cleanSku = `${numMatch[1]}${Math.floor(1000 + Math.random() * 9000)}`;
+      } else {
+        cleanSku = `${strippedSku}-${Math.floor(100 + Math.random() * 900)}`;
+      }
+    } else {
+      cleanSku = strippedSku;
+    }
+  } else if (isDuplicate) {
+    cleanSku = `SAI-${Date.now().toString().slice(-4)}`;
+  }
+
+  return {
+    name: cleanName,
+    sku: cleanSku,
+    description: source.description || '',
+    category: resolveCanonicalCategoryName(source.category, categories),
+    subCategory:
+      typeof source.subCategory === 'object' && source.subCategory !== null
+        ? source.subCategory.name || ''
+        : source.subCategory || '',
+    price: source.price || '',
+    originalPrice: source.originalPrice || '',
+    stock: source.stock?.toString() || '15',
+    lowStockThreshold: source.lowStockThreshold?.toString() || '5',
+    fabric: source.fabric || '',
+    color: source.color || '',
+    work: source.work || '',
+    care: source.care || 'Dry clean only.',
+    features:
+      Array.isArray(source.features) && source.features.length > 0
+        ? source.features
+        : [''],
+    isFreeSize:
+      Boolean(source.isFreeSize) ||
+      (Array.isArray(source.sizes) && source.sizes.includes('Free Size')),
+    sizes: source.sizes || ['M', 'L'],
+    sizeVariants: source.sizeVariants || [],
+    status: source.status || 'Active',
+    isFeatured: isDuplicate ? false : Boolean(source.isFeatured),
+    isBestSeller: isDuplicate ? false : Boolean(source.isBestSeller),
+    cardImage: initialCover,
+    coverImage: initialCover,
+    images:
+      Array.isArray(source.images) && source.images.length > 0
+        ? source.images
+        : (initialCover ? [initialCover] : []),
+  };
+};
+
+export const AdminProductForm = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { products, addProduct, updateProduct, categories } = useAdmin();
+
+  const isEditing = Boolean(id);
+  const existingProduct = isEditing
+    ? products.find((p) => p.id === id || p._id === id || p.customId === id)
+    : null;
+  const duplicateSource = !isEditing && location.state?.duplicateFrom ? location.state.duplicateFrom : null;
+
+  const [hasSizePricing, setHasSizePricing] = useState(() => {
+    const source = existingProduct || duplicateSource;
+    return Boolean(source?.sizeVariants && source.sizeVariants.length > 0);
   });
+  const [customSizeInput, setCustomSizeInput] = useState('');
+
+  // Form State initialized directly with canonical category name
+  const [formData, setFormData] = useState(() => {
+    const source = existingProduct || duplicateSource;
+    const isDuplicate = !existingProduct && Boolean(duplicateSource);
+    return buildFormDataFromSource(source, isDuplicate, categories);
+  });
+
+  const hydratedProductIdRef = useRef(existingProduct ? (existingProduct.id || existingProduct._id) : null);
+
+  // Hydrate form if existingProduct loads asynchronously (e.g. direct URL refresh)
+  useEffect(() => {
+    if (isEditing && existingProduct) {
+      const targetKey = existingProduct.id || existingProduct._id;
+      if (hydratedProductIdRef.current !== targetKey) {
+        hydratedProductIdRef.current = targetKey;
+        setFormData(buildFormDataFromSource(existingProduct, false, categories));
+        setHasSizePricing(Boolean(existingProduct.sizeVariants && existingProduct.sizeVariants.length > 0));
+      }
+    }
+  }, [isEditing, existingProduct, categories]);
+
+  // Keep selected category synchronized with canonical option label when categories load
+  useEffect(() => {
+    setFormData((prev) => {
+      const canonical = resolveCanonicalCategoryName(prev.category, categories);
+      return canonical && canonical !== prev.category
+        ? { ...prev, category: canonical }
+        : prev;
+    });
+  }, [categories]);
 
   const TAXONOMY_SUBCATEGORIES = {
     'Stitched Suits': [
@@ -134,34 +197,10 @@ export const AdminProductForm = () => {
       'long kurtis',
       'Short kurtis',
     ],
-    'Unstitched Suits': [
-      'Jamdani',
-      'Banarasi silk',
-      'Kanjivaram silk',
-      'Pure cotton',
-      'Muslin silk',
-      'Linen fabric',
-    ],
-    'unstitched-suits': [
-      'Jamdani',
-      'Banarasi silk',
-      'Kanjivaram silk',
-      'Pure cotton',
-      'Muslin silk',
-      'Linen fabric',
-    ],
-    Sarees: [
-      'Cotton sarees',
-      'Chiffon sarees',
-      'Silk sarees',
-      'Kota sarees',
-    ],
-    sarees: [
-      'Cotton sarees',
-      'Chiffon sarees',
-      'Silk sarees',
-      'Kota sarees',
-    ],
+    'Unstitched Suits': [],
+    'unstitched-suits': [],
+    Sarees: [],
+    sarees: [],
   };
 
   const availableSubCategories = useMemo(() => {
@@ -186,8 +225,9 @@ export const AdminProductForm = () => {
         typeof source.subCategory === 'object' && source.subCategory !== null
           ? source.subCategory.name
           : source.subCategory;
-      const defaultList = TAXONOMY_SUBCATEGORIES[source.category] || [];
-      return !defaultList.includes(subName);
+      const canonicalCat = resolveCanonicalCategoryName(source.category, categories);
+      const defaultList = TAXONOMY_SUBCATEGORIES[canonicalCat] || TAXONOMY_SUBCATEGORIES[source.category] || [];
+      return Boolean(subName) && !defaultList.includes(subName);
     }
     return false;
   });
@@ -617,7 +657,7 @@ export const AdminProductForm = () => {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-stone-700">
-                    Sub-Category / Cut *
+                    Sub-Category / Cut
                   </label>
                   <button
                     type="button"
@@ -640,7 +680,6 @@ export const AdminProductForm = () => {
                       name="subCategory"
                       value={formData.subCategory}
                       onChange={handleChange}
-                      required
                       placeholder="e.g. Awadhi Chikankari / Heirloom Banarasi"
                       className="w-full px-3.5 py-2.5 text-xs bg-white rounded-xl border border-amber-300 ring-2 ring-amber-100/60 focus:outline-none focus:border-[#0A261C] text-stone-800"
                     />
@@ -666,6 +705,7 @@ export const AdminProductForm = () => {
                     }}
                     className="w-full px-3.5 py-2.5 text-xs bg-white rounded-xl border border-stone-200 focus:outline-none focus:border-[#0A261C] text-stone-800 font-medium"
                   >
+                    <option value="">None / No Sub-Category</option>
                     {availableSubCategories.map((sub) => {
                       const subName = typeof sub === 'object' && sub !== null ? sub.name : String(sub);
                       return (
@@ -685,7 +725,8 @@ export const AdminProductForm = () => {
                       Quick Pick ({formData.category} Sub-Categories):
                     </span>
                     <div className="flex flex-wrap gap-1.5">
-                      {availableSubCategories.map((sub) => {
+                      <option value="">None / No Sub-Category</option>
+                    {availableSubCategories.map((sub) => {
                         const subName = typeof sub === 'object' && sub !== null ? sub.name : String(sub);
                         const isSelected =
                           (typeof formData.subCategory === 'object' && formData.subCategory !== null

@@ -24,24 +24,12 @@ const DEFAULT_HEADER_CATEGORIES = [
   {
     name: 'Unstitched Suits',
     slug: 'unstitched-suits',
-    subCategories: [
-      'Jamdani',
-      'Banarasi silk',
-      'Kanjivaram silk',
-      'Pure cotton',
-      'Muslin silk',
-      'Linen fabric',
-    ],
+    subCategories: [],
   },
   {
     name: 'Sarees',
     slug: 'sarees',
-    subCategories: [
-      'Cotton sarees',
-      'Chiffon sarees',
-      'Silk sarees',
-      'Kota sarees',
-    ],
+    subCategories: [],
   },
 ];
 

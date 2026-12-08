@@ -3,6 +3,7 @@ import { X, Star, ShoppingBag, Heart, Check, Scissors } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { Link } from 'react-router-dom';
+import { ProductPhotoFrame } from './common/ProductPhotoFrame';
 
 export const QuickViewModal = ({ product, onClose }) => {
   const isUnstitched = Boolean(
@@ -62,7 +63,7 @@ export const QuickViewModal = ({ product, onClose }) => {
         {/* Product Media Gallery */}
         <div className="md:w-1/2 bg-[#FAF7F2] p-6 flex flex-col justify-between">
           <div className="aspect-[3/4] rounded-xl overflow-hidden border border-[#D4AF37]/20 shadow-inner mb-4">
-            <img
+            <ProductPhotoFrame
               src={
                 product?.images?.[activeImageIndex] ||
                 product?.images?.[0] ||
@@ -71,7 +72,8 @@ export const QuickViewModal = ({ product, onClose }) => {
                 '/images/hero-model.jpg'
               }
               alt={product?.name || 'Product'}
-              className="w-full h-full object-cover"
+              loading="eager"
+              imgClassName=""
             />
           </div>
 
@@ -88,7 +90,7 @@ export const QuickViewModal = ({ product, onClose }) => {
                       : 'border-transparent opacity-60 hover:opacity-100'
                   }`}
                 >
-                  <img src={img} alt="" className="w-full h-full object-cover" />
+                  <img src={img} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                 </button>
               ))}
             </div>

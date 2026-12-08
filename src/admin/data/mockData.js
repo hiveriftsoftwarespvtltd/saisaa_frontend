@@ -38,14 +38,7 @@ export const INITIAL_CATEGORIES = [
     createdDate: '20 Jan 2026',
     image: '/images/03_category_kurtis.jpg',
     description: 'Handcrafted unstitched fabrics in pure georgette, chanderi, and cotton weaves.',
-    subCategories: [
-      'Jamdani',
-      'Banarasi silk',
-      'Kanjivaram silk',
-      'Pure cotton',
-      'Muslin silk',
-      'Linen fabric',
-    ],
+    subCategories: [],
   },
   {
     id: 'cat-03',
@@ -56,12 +49,7 @@ export const INITIAL_CATEGORIES = [
     createdDate: '25 Jan 2026',
     image: '/images/04_category_sarees.jpg',
     description: 'Six yards of mulberry silk, antique zari banarasi, and organza tissue heirloom drapes.',
-    subCategories: [
-      'Cotton sarees',
-      'Chiffon sarees',
-      'Silk sarees',
-      'Kota sarees',
-    ],
+    subCategories: [],
   },
 ];
 

@@ -18,7 +18,7 @@ export const Contact = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.name.trim() || !formData.email.trim() || !formData.message.trim()) {
-      addToast('Please complete all required fields.', 'warning');
+      addToast('Please fill in all required fields.', 'warning');
       return;
     }
 
@@ -33,7 +33,7 @@ export const Contact = () => {
 
       setSubmitted(true);
       addToast(
-        res?.message || 'Your royal consultation request has been received. Our concierge will contact you shortly.',
+        res?.message || 'Thank you! Your message has been sent. Our team will contact you soon.',
         'success'
       );
       setFormData({
@@ -43,7 +43,7 @@ export const Contact = () => {
         message: '',
       });
     } catch (err) {
-      addToast(err.message || 'Failed to submit consultation inquiry. Please try again or WhatsApp us directly.', 'error');
+      addToast(err.message || 'Could not send your message. Please try again or chat with us on WhatsApp.', 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -55,11 +55,11 @@ export const Contact = () => {
       <PageHeroBanner
         pageKey="contact"
         breadcrumb="Contact"
-        eyebrow="ROYAL CONCIERGE"
-        titleLine1="Flagship Couture Studio"
-        description="We are at your gracious service. Book a private styling consultation, inquire about customized bridal trousseau sets, or consult our master couturiers."
+        eyebrow="GET IN TOUCH"
+        titleLine1="Contact Us"
+        description="We are happy to help you. Reach out to us for order support, custom sizing, or any questions about our collection."
         backgroundImage="/images/hero/hero-slide-2.jpg"
-        modelAlt="Royal Concierge Atelier"
+        modelAlt="Contact Saisaa"
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -69,10 +69,10 @@ export const Contact = () => {
         <div className="lg:col-span-5 space-y-8">
           <div className="bg-[#09231A] text-stone-200 rounded-3xl p-8 border border-[#D4AF37]/35 shadow-xl space-y-6">
             <h3 className="font-serif text-2xl font-bold text-[#F7E7BE]">
-              Flagship Couture Studio
+              Visit Our Store
             </h3>
             <p className="text-xs text-stone-300 leading-relaxed">
-              Step into our flagship sanctuary in New Delhi to touch our handwoven fabrics, preview exclusive unreleased drapes, and experience bespoke fitting sessions.
+              Visit our New Delhi store to check our fabrics, see our latest designs, and get help with custom sizing.
             </p>
 
             <div className="space-y-4 pt-2 text-xs">
@@ -87,7 +87,7 @@ export const Contact = () => {
               <div className="flex items-start gap-3">
                 <Phone className="w-5 h-5 text-[#D4AF37] shrink-0 mt-0.5" />
                 <div>
-                  <strong className="text-white block font-semibold">Concierge Line</strong>
+                  <strong className="text-white block font-semibold">Phone Number</strong>
                   <a
                     href="tel:+919116863306"
                     className="hover:text-[#F7E7BE] transition-colors"
@@ -100,7 +100,7 @@ export const Contact = () => {
               <div className="flex items-start gap-3">
                 <Mail className="w-5 h-5 text-[#D4AF37] shrink-0 mt-0.5" />
                 <div>
-                  <strong className="text-white block font-semibold">Direct Email</strong>
+                  <strong className="text-white block font-semibold">Email</strong>
                   <a
                     href="mailto:pooja.vishwakarma84@gmail.com"
                     className="hover:text-[#F7E7BE] transition-colors break-all"
@@ -114,15 +114,15 @@ export const Contact = () => {
                 <MapPin className="w-5 h-5 text-[#D4AF37] shrink-0 mt-0.5" />
                 <div>
                   <strong className="text-white block font-semibold">Address</strong>
-                  <span>Saisaa Mansion, 42 Heritage Boulevard, New Delhi, 110003</span>
+                  <span>Saisaa Store, 42 Heritage Boulevard, New Delhi, 110003</span>
                 </div>
               </div>
 
               <div className="flex items-start gap-3">
                 <Clock className="w-5 h-5 text-[#D4AF37] shrink-0 mt-0.5" />
                 <div>
-                  <strong className="text-white block font-semibold">Visiting Hours</strong>
-                  <span>Tuesday &ndash; Sunday: 11:00 AM &ndash; 8:00 PM (By Appointment)</span>
+                  <strong className="text-white block font-semibold">Store Hours</strong>
+                  <span>Tuesday &ndash; Sunday: 11:00 AM &ndash; 8:00 PM</span>
                 </div>
               </div>
             </div>
@@ -136,7 +136,7 @@ export const Contact = () => {
                 className="w-full inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#20ba59] text-white py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-wider shadow-lg transition-colors"
               >
                 <MessageCircle className="w-4 h-4" />
-                <span>Instant WhatsApp Consultation</span>
+                <span>Chat on WhatsApp</span>
               </a>
             </div>
           </div>
@@ -151,26 +151,26 @@ export const Contact = () => {
                   <Check className="w-8 h-8" />
                 </div>
                 <h3 className="font-serif text-2xl font-bold text-stone-900">
-                  Appointment Requested
+                  Thank You!
                 </h3>
                 <p className="text-xs text-stone-500 max-w-md mx-auto">
-                  Thank you for reaching out to Saisaa. Our head stylist will connect with you within 4 business hours.
+                  We have received your message. Our team will contact you within a few hours.
                 </p>
                 <button
                   onClick={() => setSubmitted(false)}
                   className="mt-4 text-xs font-bold uppercase tracking-wider text-[#18523D] underline"
                 >
-                  Send another inquiry
+                  Send another message
                 </button>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="border-b border-stone-100 pb-3">
                   <h3 className="font-serif text-xl font-bold text-stone-900">
-                    Book A Private Consultation
+                    Send Us a Message
                   </h3>
                   <p className="text-xs text-stone-500 mt-1">
-                    Fill out the form below and our styling team will curate a bespoke viewing for you.
+                    Fill out the form below and our team will reply to you soon.
                   </p>
                 </div>
 
@@ -216,14 +216,14 @@ export const Contact = () => {
 
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">
-                      Your Message or Trousseau Preferences
+                      Your Message
                     </label>
                     <textarea
                       rows={4}
                       required
                       value={formData.message}
                       onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                      placeholder="Tell us about the occasion, color palette, or specific silhouettes you envision..."
+                      placeholder="Write your question, order details, or custom size request here..."
                       className="w-full text-xs p-3.5 rounded-lg border border-stone-300 focus:outline-none focus:border-[#09231A]"
                     />
                   </div>
@@ -237,12 +237,12 @@ export const Contact = () => {
                   {isSubmitting ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin text-[#D4AF37]" />
-                      <span>Transmitting Inquiry...</span>
+                      <span>Sending...</span>
                     </>
                   ) : (
                     <>
                       <Send className="w-4 h-4 text-[#D4AF37]" />
-                      <span>Submit Consultation Request</span>
+                      <span>Send Message</span>
                     </>
                   )}
                 </button>

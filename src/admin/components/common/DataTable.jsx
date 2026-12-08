@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Search,
   ArrowUpDown,
@@ -13,6 +13,16 @@ import {
   X,
   FileQuestion,
 } from 'lucide-react';
+
+const readPersistedTableState = (persistKey) => {
+  if (!persistKey || typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(`saisaa_datatable_${persistKey}`);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
 
 export const DataTable = ({
   columns = [],
@@ -29,13 +39,64 @@ export const DataTable = ({
   emptyMessage = 'No matching records found in this view.',
   title = null,
   subtitle = null,
+  persistKey = null,
 }) => {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filterValues, setFilterValues] = useState({});
-  const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(initialPageSize);
+  const [searchQuery, setSearchQuery] = useState(() => {
+    const saved = readPersistedTableState(persistKey);
+    return typeof saved?.searchQuery === 'string' ? saved.searchQuery : '';
+  });
+  const [filterValues, setFilterValues] = useState(() => {
+    const saved = readPersistedTableState(persistKey);
+    return saved?.filterValues && typeof saved.filterValues === 'object'
+      ? saved.filterValues
+      : {};
+  });
+  const [sortConfig, setSortConfig] = useState(() => {
+    const saved = readPersistedTableState(persistKey);
+    return saved?.sortConfig && typeof saved.sortConfig === 'object'
+      ? saved.sortConfig
+      : { key: null, direction: 'asc' };
+  });
+  const [currentPage, setCurrentPage] = useState(() => {
+    const saved = readPersistedTableState(persistKey);
+    const parsed = Number(saved?.currentPage);
+    return Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
+  });
+  const [pageSize, setPageSize] = useState(() => {
+    const saved = readPersistedTableState(persistKey);
+    const parsed = Number(saved?.pageSize);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : initialPageSize;
+  });
   const [selectedIds, setSelectedIds] = useState(new Set());
+
+  // Persist table search, filters, sorting & pagination state across navigation
+  useEffect(() => {
+    if (!persistKey || typeof window === 'undefined') return;
+    try {
+      window.sessionStorage.setItem(
+        `saisaa_datatable_${persistKey}`,
+        JSON.stringify({
+          searchQuery,
+          filterValues,
+          sortConfig,
+          currentPage,
+          pageSize,
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [persistKey, searchQuery, filterValues, sortConfig, currentPage, pageSize]);
+
+  const hasActiveFilters =
+    Boolean(searchQuery.trim()) ||
+    Object.values(filterValues).some((val) => val && val !== 'all');
+
+  const handleClearFilters = () => {
+    setSearchQuery('');
+    setFilterValues({});
+    setCurrentPage(1);
+  };
 
   // Handle Search Input Change
   const handleSearchChange = (e) => {
@@ -230,7 +291,11 @@ export const DataTable = ({
               />
               {searchQuery && (
                 <button
-                  onClick={() => setSearchQuery('')}
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setCurrentPage(1);
+                  }}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-0.5"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -257,6 +322,18 @@ export const DataTable = ({
                 </select>
               </div>
             ))}
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                title="Clear active filters and search"
+                className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 shadow-2xs transition-all cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>Clear Filters</span>
+              </button>
+            )}
 
             <button
               onClick={handleExportCSV}

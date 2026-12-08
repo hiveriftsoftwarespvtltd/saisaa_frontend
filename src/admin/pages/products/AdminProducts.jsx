@@ -46,16 +46,6 @@ export const AdminProducts = () => {
         { value: '2 pcs set', label: '2 pcs set' },
         { value: 'long kurtis', label: 'long kurtis' },
         { value: 'Short kurtis', label: 'Short kurtis' },
-        { value: 'Jamdani', label: 'Jamdani' },
-        { value: 'Banarasi silk', label: 'Banarasi silk' },
-        { value: 'Kanjivaram silk', label: 'Kanjivaram silk' },
-        { value: 'Pure cotton', label: 'Pure cotton' },
-        { value: 'Muslin silk', label: 'Muslin silk' },
-        { value: 'Linen fabric', label: 'Linen fabric' },
-        { value: 'Cotton sarees', label: 'Cotton sarees' },
-        { value: 'Chiffon sarees', label: 'Chiffon sarees' },
-        { value: 'Silk sarees', label: 'Silk sarees' },
-        { value: 'Kota sarees', label: 'Kota sarees' },
       ],
       matcher: (rowVal, filterVal) => {
         const r = String(rowVal || '').toLowerCase().replace(/[-_\s]+/g, '');
@@ -365,6 +355,7 @@ export const AdminProducts = () => {
       {/* 4. Real Products Table */}
       {products.length > 0 && (
         <DataTable
+          persistKey="admin_products"
           columns={columns}
           data={products}
           searchKeys={['name', 'sku', 'category', 'subCategory', 'fabric', 'color']}

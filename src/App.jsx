@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Outlet, Navigate, useParams, useLocation } from 'react-router-dom';
 import { ToastProvider } from './context/ToastContext';
 import { AuthProvider } from './context/AuthContext';
@@ -7,54 +7,64 @@ import { WishlistProvider } from './context/WishlistContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ScrollToTop } from './components/ScrollToTop';
+import { TopProgressBar } from './components/common/TopProgressBar';
+import { InitialBrandLoader, BrandLoader } from './components/common/BrandLoader';
 
-// Customer Storefront Pages
-import { Home } from './pages/Home';
-import { Shop } from './pages/Shop';
-import { ProductDetails } from './pages/ProductDetails';
-import { Cart } from './pages/Cart';
-import { Checkout } from './pages/Checkout';
-import { OrderSuccess } from './pages/OrderSuccess';
-import { Wishlist } from './pages/Wishlist';
-import { Account } from './pages/Account';
-import { Login } from './pages/Login';
-import { Register } from './pages/Register';
-import { ForgotPassword } from './pages/ForgotPassword';
-import { About } from './pages/About';
-import { Contact } from './pages/Contact';
-import { PrivacyPolicy } from './pages/PrivacyPolicy';
-import { ReturnExchangePolicy } from './pages/ReturnExchangePolicy';
-import { NotFound } from './pages/NotFound';
+// Helper for React.lazy with named exports
+const lazyNamed = (importer, exportName) =>
+  lazy(() => importer().then((mod) => ({ default: mod[exportName] })));
 
-// Admin System Providers & Layouts
-import { AdminProvider } from './admin/context/AdminContext';
-import { AdminLayout } from './admin/layouts/AdminLayout';
+// Customer Storefront Pages (Route-Level Code Splitting / Lazy Loading)
+const Home = lazyNamed(() => import('./pages/Home'), 'Home');
+const Shop = lazyNamed(() => import('./pages/Shop'), 'Shop');
+const ProductDetails = lazyNamed(() => import('./pages/ProductDetails'), 'ProductDetails');
+const Cart = lazyNamed(() => import('./pages/Cart'), 'Cart');
+const Checkout = lazyNamed(() => import('./pages/Checkout'), 'Checkout');
+const OrderSuccess = lazyNamed(() => import('./pages/OrderSuccess'), 'OrderSuccess');
+const Wishlist = lazyNamed(() => import('./pages/Wishlist'), 'Wishlist');
+const Account = lazyNamed(() => import('./pages/Account'), 'Account');
+const Login = lazyNamed(() => import('./pages/Login'), 'Login');
+const Register = lazyNamed(() => import('./pages/Register'), 'Register');
+const ForgotPassword = lazyNamed(() => import('./pages/ForgotPassword'), 'ForgotPassword');
+const About = lazyNamed(() => import('./pages/About'), 'About');
+const Contact = lazyNamed(() => import('./pages/Contact'), 'Contact');
+const PrivacyPolicy = lazyNamed(() => import('./pages/PrivacyPolicy'), 'PrivacyPolicy');
+const ReturnExchangePolicy = lazyNamed(() => import('./pages/ReturnExchangePolicy'), 'ReturnExchangePolicy');
+const NotFound = lazyNamed(() => import('./pages/NotFound'), 'NotFound');
+
+// Admin System Providers & Layouts (Isolated Lazy Chunk)
+const AdminProvider = lazyNamed(() => import('./admin/context/AdminContext'), 'AdminProvider');
+const AdminLayout = lazyNamed(() => import('./admin/layouts/AdminLayout'), 'AdminLayout');
 
 // Admin Auth Pages
-import { AdminLogin } from './admin/pages/auth/AdminLogin';
-import { AdminRegister } from './admin/pages/auth/AdminRegister';
-import { AdminForgotPassword } from './admin/pages/auth/AdminForgotPassword';
+const AdminLogin = lazyNamed(() => import('./admin/pages/auth/AdminLogin'), 'AdminLogin');
 
-// Admin Dashboard & Domain Pages
-import { AdminDashboard } from './admin/pages/dashboard/AdminDashboard';
-import { AdminHeroBanners } from './admin/pages/hero/AdminHeroBanners';
-import { AdminContent } from './admin/pages/content/AdminContent';
-import { AdminProducts } from './admin/pages/products/AdminProducts';
-import { AdminProductForm } from './admin/pages/products/AdminProductForm';
-import { AdminCategories } from './admin/pages/categories/AdminCategories';
-import { AdminSubCategories } from './admin/pages/categories/AdminSubCategories';
-import { AdminOrders } from './admin/pages/orders/AdminOrders';
-import { AdminOrderDetails } from './admin/pages/orders/AdminOrderDetails';
-import { AdminCustomers } from './admin/pages/customers/AdminCustomers';
-import { AdminCustomerDetails } from './admin/pages/customers/AdminCustomerDetails';
-import { AdminCoupons } from './admin/pages/coupons/AdminCoupons';
-import { AdminInventory } from './admin/pages/inventory/AdminInventory';
-import { AdminReviews } from './admin/pages/reviews/AdminReviews';
-import { AdminEnquiries } from './admin/pages/enquiries/AdminEnquiries';
-import { AdminReturns } from './admin/pages/returns/AdminReturns';
-import { AdminPayments } from './admin/pages/payments/AdminPayments';
-import { AdminAnalytics } from './admin/pages/analytics/AdminAnalytics';
-import { AdminSettings } from './admin/pages/settings/AdminSettings';
+// Admin Dashboard & Domain Pages (Lazy Loaded On Demand)
+const AdminDashboard = lazyNamed(() => import('./admin/pages/dashboard/AdminDashboard'), 'AdminDashboard');
+const AdminHeroBanners = lazyNamed(() => import('./admin/pages/hero/AdminHeroBanners'), 'AdminHeroBanners');
+const AdminContent = lazyNamed(() => import('./admin/pages/content/AdminContent'), 'AdminContent');
+const AdminProducts = lazyNamed(() => import('./admin/pages/products/AdminProducts'), 'AdminProducts');
+const AdminProductForm = lazyNamed(() => import('./admin/pages/products/AdminProductForm'), 'AdminProductForm');
+const AdminCategories = lazyNamed(() => import('./admin/pages/categories/AdminCategories'), 'AdminCategories');
+const AdminSubCategories = lazyNamed(() => import('./admin/pages/categories/AdminSubCategories'), 'AdminSubCategories');
+const AdminOrders = lazyNamed(() => import('./admin/pages/orders/AdminOrders'), 'AdminOrders');
+const AdminOrderDetails = lazyNamed(() => import('./admin/pages/orders/AdminOrderDetails'), 'AdminOrderDetails');
+const AdminCustomers = lazyNamed(() => import('./admin/pages/customers/AdminCustomers'), 'AdminCustomers');
+const AdminCustomerDetails = lazyNamed(() => import('./admin/pages/customers/AdminCustomerDetails'), 'AdminCustomerDetails');
+const AdminCoupons = lazyNamed(() => import('./admin/pages/coupons/AdminCoupons'), 'AdminCoupons');
+const AdminInventory = lazyNamed(() => import('./admin/pages/inventory/AdminInventory'), 'AdminInventory');
+const AdminReviews = lazyNamed(() => import('./admin/pages/reviews/AdminReviews'), 'AdminReviews');
+const AdminEnquiries = lazyNamed(() => import('./admin/pages/enquiries/AdminEnquiries'), 'AdminEnquiries');
+const AdminReturns = lazyNamed(() => import('./admin/pages/returns/AdminReturns'), 'AdminReturns');
+const AdminPayments = lazyNamed(() => import('./admin/pages/payments/AdminPayments'), 'AdminPayments');
+const AdminAnalytics = lazyNamed(() => import('./admin/pages/analytics/AdminAnalytics'), 'AdminAnalytics');
+const AdminSettings = lazyNamed(() => import('./admin/pages/settings/AdminSettings'), 'AdminSettings');
+
+const RouteLoaderFallback = () => (
+  <div className="min-h-[55vh] flex items-center justify-center">
+    <BrandLoader variant="section" label="Loading Royal Atelier..." />
+  </div>
+);
 
 // Product Form Wrapper ensuring clean remount between New, Edit, and Duplicate modes
 const AdminProductFormWrapper = () => {
@@ -69,7 +79,9 @@ const CustomerLayout = () => {
     <div className="flex flex-col min-h-screen bg-[#FAF7F2] text-[#1E2922]">
       <Navbar />
       <main className="flex-grow">
-        <Outlet />
+        <Suspense fallback={<RouteLoaderFallback />}>
+          <Outlet />
+        </Suspense>
       </main>
       <Footer />
     </div>
@@ -83,8 +95,11 @@ export default function App() {
         <CartProvider>
           <WishlistProvider>
             <BrowserRouter>
+              <InitialBrandLoader />
+              <TopProgressBar />
               <ScrollToTop />
-              <Routes>
+              <Suspense fallback={<RouteLoaderFallback />}>
+                <Routes>
                 {/* ======================================================== */}
                 {/* 1. CUSTOMER STOREFRONT ROUTES (With Navbar & Footer)     */}
                 {/* ======================================================== */}
@@ -160,8 +175,9 @@ export default function App() {
                 <Route path="analytics" element={<AdminAnalytics />} />
                 <Route path="settings" element={<AdminSettings />} />
               </Route>
-            </Routes>
-          </BrowserRouter>
+              </Routes>
+              </Suspense>
+            </BrowserRouter>
         </WishlistProvider>
       </CartProvider>
     </AuthProvider>

@@ -13,6 +13,8 @@ import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { PageHeroBanner } from '../components/PageHeroBanner';
+import { ProductGridSkeleton } from '../components/common/BrandLoader';
+import { ProductPhotoFrame } from '../components/common/ProductPhotoFrame';
 
 export const Wishlist = () => {
   const { wishlist, removeFromWishlist, clearWishlist, isLoading, isSyncing } = useWishlist();
@@ -89,7 +91,9 @@ export const Wishlist = () => {
           )}
         </div>
 
-        {wishlist.length === 0 ? (
+        {isLoading && wishlist.length === 0 ? (
+          <ProductGridSkeleton count={4} cols={4} />
+        ) : wishlist.length === 0 ? (
           <div className="max-w-xl mx-auto py-16 text-center space-y-4">
             <div className="w-20 h-20 rounded-full bg-[#FAF7F2] border-2 border-[#D4AF37]/40 flex items-center justify-center mx-auto text-[#18523D] shadow-inner">
               <Heart className="w-8 h-8 text-[#D4AF37]" />
@@ -139,14 +143,9 @@ export const Wishlist = () => {
                     key={prodKey}
                     className="bg-white rounded-xl overflow-hidden border border-[#D4AF37]/25 shadow-sm hover:shadow-lg transition-all flex flex-col justify-between"
                   >
-                    <div className="relative aspect-[3/4] bg-[#FAF7F2] overflow-hidden">
-                      <Link to={`/product/${prodKey}`}>
-                        <img
-                          src={prodImg}
-                          alt={product.name}
-                          className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
-                          loading="lazy"
-                        />
+                    <div className="relative aspect-[3/4] bg-[#F7F3EB] overflow-hidden group">
+                      <Link to={`/product/${prodKey}`} className="block w-full h-full">
+                        <ProductPhotoFrame src={prodImg} alt={product.name} />
                       </Link>
                       <button
                         onClick={() => removeFromWishlist(prodKey)}

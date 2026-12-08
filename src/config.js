@@ -42,10 +42,33 @@ export const resolveProductImageUrl = (url, fallback = '/images/05_shop_product_
   return resolved;
 };
 
-// Razorpay Public Client Key (Safe for frontend bundle)
+// Razorpay Public Client Key (Loaded via env or returned dynamically from server order endpoint)
 export const RAZORPAY_KEY_ID =
-  import.meta.env?.VITE_RAZORPAY_KEY_ID || 'rzp_live_Tqs7ZkrK4xTtmd';
+  import.meta.env?.VITE_RAZORPAY_KEY_ID || '';
 
+
+// Lightweight Global Network Activity Tracker for Top Progress Bar
+let activeNetworkRequests = 0;
+const networkListeners = new Set();
+
+const notifyNetworkListeners = () => {
+  const isLoading = activeNetworkRequests > 0;
+  networkListeners.forEach((listener) => {
+    try {
+      listener(isLoading, activeNetworkRequests);
+    } catch {
+      // Ignore subscriber errors
+    }
+  });
+};
+
+export const subscribeNetworkLoading = (listener) => {
+  networkListeners.add(listener);
+  listener(activeNetworkRequests > 0, activeNetworkRequests);
+  return () => {
+    networkListeners.delete(listener);
+  };
+};
 
 // Pre-configured Axios Client with interceptors
 
@@ -57,22 +80,56 @@ export const apiClient = axios.create({
   timeout: 15000,
 });
 
-// Request Interceptor: Attach JWT Token if available
+// Request Interceptor: Attach JWT Token & track active requests
 apiClient.interceptors.request.use(
   (config) => {
+    if (!config.skipGlobalLoader) {
+      activeNetworkRequests += 1;
+      config._trackedLoader = true;
+      notifyNetworkListeners();
+    }
     const token = localStorage.getItem('saisaa_token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
   },
-  (error) => Promise.reject(error),
+  (error) => {
+    if (error.config?._trackedLoader && activeNetworkRequests > 0) {
+      activeNetworkRequests -= 1;
+      notifyNetworkListeners();
+    }
+    return Promise.reject(error);
+  },
 );
 
 // Response Interceptor: Parse Unified NestJS Response & Errors
 apiClient.interceptors.response.use(
-  (response) => response.data,
+  (response) => {
+    if (response.config?._trackedLoader && activeNetworkRequests > 0) {
+      activeNetworkRequests -= 1;
+      notifyNetworkListeners();
+    }
+    return response.data;
+  },
   (error) => {
+    if (error.config?._trackedLoader && activeNetworkRequests > 0) {
+      activeNetworkRequests -= 1;
+      notifyNetworkListeners();
+    }
+    // 401 Session Expiration Guard for Admin routes
+    if (
+      error.response?.status === 401 &&
+      typeof window !== 'undefined' &&
+      window.location.pathname.startsWith('/admin') &&
+      window.location.pathname !== '/admin/login'
+    ) {
+      localStorage.removeItem('saisaa_admin_logged_in');
+      localStorage.removeItem('saisaa_admin_user');
+      localStorage.removeItem('saisaa_token');
+      window.location.href = '/admin/login';
+    }
+
     const errorData = error.response?.data;
     const validationErrors = Array.isArray(errorData?.errors)
       ? errorData.errors.join(', ')

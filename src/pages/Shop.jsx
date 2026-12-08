@@ -5,6 +5,7 @@ import { PRODUCTS, CATEGORIES } from '../data/products';
 import { ProductCard } from '../components/ProductCard';
 import { QuickViewModal } from '../components/QuickViewModal';
 import { PageHeroBanner } from '../components/PageHeroBanner';
+import { ProductGridSkeleton, BrandLoader } from '../components/common/BrandLoader';
 import { useToast } from '../context/ToastContext';
 import { apiClient, API_ENDPOINTS } from '../config';
 
@@ -104,7 +105,8 @@ const FilterContent = ({
         </div>
       )}
 
-      {/* 2. Sub-Category Section (Suits, Kurtis, Sarees are categories; sub-categories are listed here) */}
+      {/* 2. Sub-Category Section (Shown only when current category defines sub-categories) */}
+      {availableSubCategories.length > 0 && (
       <div>
         <div className="flex items-center justify-between mb-2.5">
           <label className="block text-xs font-bold uppercase tracking-wider text-stone-800">
@@ -198,6 +200,7 @@ const FilterContent = ({
           })}
         </div>
       </div>
+      )}
 
       {/* 3. Fabric Filter */}
       <div>
@@ -278,9 +281,9 @@ export const Shop = ({ forcedCategory = null }) => {
   const [sortBy, setSortBy] = useState('featured');
   const [priceMax, setPriceMax] = useState(35000);
   const [newsletterEmail, setNewsletterEmail] = useState('');
-  const [productsList, setProductsList] = useState(PRODUCTS);
+  const [productsList, setProductsList] = useState([]);
   const [liveCategories, setLiveCategories] = useState([]);
-  const [loadingLiveProducts, setLoadingLiveProducts] = useState(false);
+  const [loadingLiveProducts, setLoadingLiveProducts] = useState(true);
   const { addToast } = useToast();
 
   // Fetch live categories from NestJS Backend
@@ -309,7 +312,7 @@ export const Shop = ({ forcedCategory = null }) => {
     const fetchLiveProducts = async () => {
       try {
         setLoadingLiveProducts(true);
-        const res = await apiClient.get(API_ENDPOINTS.PRODUCTS.LIST(100));
+        const res = await apiClient.get(API_ENDPOINTS.PRODUCTS.LIST(500));
         const items = res?.data?.items || res?.data;
         if (Array.isArray(items) && items.length > 0) {
           const normalized = items.map((p) => ({
@@ -325,9 +328,12 @@ export const Shop = ({ forcedCategory = null }) => {
             price: Number(p.price) || 0,
           }));
           setProductsList(normalized);
+        } else {
+          setProductsList(PRODUCTS);
         }
       } catch (err) {
         console.warn('Storefront using static fallback products:', err.message);
+        setProductsList((prev) => (prev.length > 0 ? prev : PRODUCTS));
       } finally {
         setLoadingLiveProducts(false);
       }
@@ -362,39 +368,59 @@ export const Shop = ({ forcedCategory = null }) => {
 
   // Calculate dynamic sub-categories belonging to currently selected category
   const availableSubCategories = useMemo(() => {
+    const sCat = (selectedCategory || '').toLowerCase();
+
+    if (sCat === 'all') {
+      if (liveCategories.length > 0) {
+        const allDefined = liveCategories.flatMap((cat) =>
+          (cat.subCategories || [])
+            .map((s) => (typeof s === 'object' && s !== null ? s.name : s))
+            .filter((s) => typeof s === 'string' && s.trim().length > 0)
+        );
+        return Array.from(new Set(allDefined));
+      }
+      return [];
+    }
+
     const currentCatObj = liveCategories.find((c) => {
       const cSlug = (c.slug || '').toLowerCase();
       const cName = (c.name || '').toLowerCase();
-      const sCat = (selectedCategory || '').toLowerCase();
       return (
         cSlug === sCat ||
         cName === sCat ||
         (sCat === 'stitched-suits' && (cSlug === 'stitched-suits' || cName === 'stitched suits')) ||
-        (sCat === 'unstitched-suits' && (cSlug === 'unstitched-suits' || cName === 'unstitched suits'))
+        (sCat === 'unstitched-suits' && (cSlug === 'unstitched-suits' || cName === 'unstitched suits')) ||
+        (sCat === 'saree' && cSlug === 'sarees')
       );
     });
 
-    const definedSubs = (currentCatObj?.subCategories || [])
-      .map((s) => (typeof s === 'object' && s !== null ? s.name : s))
-      .filter((s) => typeof s === 'string' && s.trim().length > 0);
+    // Authoritative backend category configuration (if found, return even when empty)
+    if (currentCatObj) {
+      return (currentCatObj.subCategories || [])
+        .map((s) => (typeof s === 'object' && s !== null ? s.name : s))
+        .filter((s) => typeof s === 'string' && s.trim().length > 0);
+    }
 
-    const relevantProducts =
-      selectedCategory === 'all'
-        ? productsList
-        : productsList.filter((p) => {
-            const pCat = (p.category || '').toLowerCase();
-            const sCat = selectedCategory.toLowerCase();
-            if (sCat === 'stitched-suits' || sCat === 'stitched suits') {
-              return pCat === 'stitched-suits' || pCat === 'stitched suits';
-            }
-            if (sCat === 'unstitched-suits' || sCat === 'unstitched suits') {
-              return pCat === 'unstitched-suits' || pCat === 'unstitched suits';
-            }
-            if (sCat === 'suits') {
-              return pCat === 'suits' || pCat === 'stitched-suits' || pCat === 'unstitched-suits';
-            }
-            return pCat === sCat;
-          });
+    // Categories explicitly without sub-categories before/without liveCategories response
+    if (
+      sCat === 'unstitched-suits' ||
+      sCat === 'unstitched suits' ||
+      sCat === 'sarees' ||
+      sCat === 'saree'
+    ) {
+      return [];
+    }
+
+    const relevantProducts = productsList.filter((p) => {
+      const pCat = (p.category || '').toLowerCase();
+      if (sCat === 'stitched-suits' || sCat === 'stitched suits') {
+        return pCat === 'stitched-suits' || pCat === 'stitched suits';
+      }
+      if (sCat === 'suits') {
+        return pCat === 'suits' || pCat === 'stitched-suits' || pCat === 'unstitched-suits';
+      }
+      return pCat === sCat;
+    });
 
     const productSubs = relevantProducts
       .map((p) =>
@@ -403,10 +429,6 @@ export const Shop = ({ forcedCategory = null }) => {
           : p.subCategory
       )
       .filter(Boolean);
-
-    if (definedSubs.length > 0) {
-      return definedSubs;
-    }
 
     return Array.from(new Set(productSubs));
   }, [selectedCategory, productsList, liveCategories]);
@@ -454,12 +476,13 @@ export const Shop = ({ forcedCategory = null }) => {
             return false;
           }
         }
-        // 2. Sub-Category filter (e.g. 3 pcs set, 2 pcs set, long kurtis, Short kurtis)
+        // 2. Sub-Category filter (only applied when current category supports sub-categories)
         const itemSub =
           typeof item.subCategory === 'object' && item.subCategory !== null
             ? item.subCategory.name
             : item.subCategory;
         if (
+          availableSubCategories.length > 0 &&
           selectedSubCategory !== 'all' &&
           (itemSub || '').toLowerCase() !== selectedSubCategory.toLowerCase()
         ) {
@@ -508,7 +531,7 @@ export const Shop = ({ forcedCategory = null }) => {
         if (sortBy === 'rating') return (b.rating || 0) - (a.rating || 0);
         return 0; // featured default
       });
-  }, [productsList, selectedCategory, selectedSubCategory, searchQuery, selectedFabric, priceMax, sortBy, tagParam]);
+  }, [productsList, selectedCategory, selectedSubCategory, availableSubCategories, searchQuery, selectedFabric, priceMax, sortBy, tagParam]);
 
   // 6 products per page (grid of 2 rows x 3 columns on desktop)
   const ITEMS_PER_PAGE = 6;
@@ -765,6 +788,8 @@ export const Shop = ({ forcedCategory = null }) => {
                 <img
                   src={cat.image}
                   alt={cat.title}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#082017]/90 via-[#082017]/25 to-transparent" />
@@ -805,7 +830,13 @@ export const Shop = ({ forcedCategory = null }) => {
               </button>
 
               <span className="text-xs text-stone-500 font-medium">
-                Showing <strong className="text-stone-900 font-bold">{filteredProducts.length}</strong> creations
+                {loadingLiveProducts && productsList.length === 0 ? (
+                  <BrandLoader variant="inline" label="Curating collection..." />
+                ) : (
+                  <>
+                    Showing <strong className="text-stone-900 font-bold">{filteredProducts.length}</strong> creations
+                  </>
+                )}
               </span>
             </div>
 
@@ -993,7 +1024,9 @@ export const Shop = ({ forcedCategory = null }) => {
 
           {/* Product Cards Grid */}
           <main id="shop-products-section" className="lg:col-span-3">
-            {filteredProducts.length > 0 ? (
+            {loadingLiveProducts && productsList.length === 0 ? (
+              <ProductGridSkeleton count={6} theme="light" />
+            ) : filteredProducts.length > 0 ? (
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
                   {paginatedProducts.map((product) => (

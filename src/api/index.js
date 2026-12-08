@@ -5,7 +5,7 @@ export { API_ENDPOINTS };
 
 // Products API Service
 export const productApi = {
-  getAll: (limit = 100) => apiClient.get(API_ENDPOINTS.PRODUCTS.LIST(limit)),
+  getAll: (limit = 500) => apiClient.get(API_ENDPOINTS.PRODUCTS.LIST(limit)),
   getById: (id) => apiClient.get(API_ENDPOINTS.PRODUCTS.BY_ID(id)),
   create: (data) => apiClient.post(API_ENDPOINTS.PRODUCTS.BASE, data),
   update: (id, data) => apiClient.put(API_ENDPOINTS.PRODUCTS.BY_ID(id), data),

@@ -14,7 +14,7 @@ export const API_ENDPOINTS = {
   // Products Management & Showcase
   PRODUCTS: {
     BASE: '/products',
-    LIST: (limit = 100) => `/products?limit=${limit}`,
+    LIST: (limit = 500) => `/products?limit=${limit}`,
     BY_ID: (id) => `/products/${id}`,
   },
 

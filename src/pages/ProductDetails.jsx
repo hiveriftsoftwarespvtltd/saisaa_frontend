@@ -27,6 +27,12 @@ import { useWishlist } from '../context/WishlistContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { ProductCard } from '../components/ProductCard';
+import { ProductPhotoFrame } from '../components/common/ProductPhotoFrame';
+import {
+  ProductDetailsSkeleton,
+  ProductGridSkeleton,
+  BrandLoader,
+} from '../components/common/BrandLoader';
 import { apiClient, API_ENDPOINTS } from '../config';
 
 // Helper for robust category normalization
@@ -463,31 +469,7 @@ export const ProductDetails = () => {
 
   // Loading skeleton while fetching product if no initial product
   if (!product && isLoadingProduct) {
-    return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12 animate-pulse">
-        <div className="h-4 w-48 bg-stone-200/80 rounded-md" />
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-          <div className="lg:col-span-7 flex flex-col-reverse md:flex-row gap-4">
-            <div className="flex md:flex-col gap-3">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="w-16 h-20 sm:w-20 sm:h-26 rounded-xl bg-stone-200/80" />
-              ))}
-            </div>
-            <div className="flex-1 aspect-[3/4] rounded-2xl bg-stone-200/80" />
-          </div>
-          <div className="lg:col-span-5 space-y-6">
-            <div className="space-y-3">
-              <div className="h-4 w-28 bg-stone-200/80 rounded-md" />
-              <div className="h-8 w-3/4 bg-stone-200/80 rounded-lg" />
-              <div className="h-6 w-36 bg-stone-200/80 rounded-md" />
-            </div>
-            <div className="h-24 bg-stone-100 rounded-xl border border-stone-200/60" />
-            <div className="h-12 bg-stone-200/80 rounded-xl" />
-            <div className="h-12 bg-stone-200/80 rounded-xl" />
-          </div>
-        </div>
-      </div>
-    );
+    return <ProductDetailsSkeleton />;
   }
 
   // Not found fallback
@@ -552,15 +534,15 @@ export const ProductDetails = () => {
                       : 'border-transparent opacity-70 hover:opacity-100'
                   }`}
                 >
-                  <img src={img} alt="" className="w-full h-full object-cover" />
+                  <img src={img} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                 </button>
               ))}
             </div>
           )}
 
           {/* Main Stage Image */}
-          <div className="relative flex-1 aspect-[3/4] rounded-2xl overflow-hidden border border-[#D4AF37]/30 bg-[#FAF7F2] shadow-lg group">
-            <img
+          <div className="relative flex-1 aspect-[3/4] rounded-2xl overflow-hidden border border-[#D4AF37]/30 bg-[#F7F3EB] shadow-lg group">
+            <ProductPhotoFrame
               src={
                 product.images?.[activeImage] ||
                 product.images?.[0] ||
@@ -569,7 +551,8 @@ export const ProductDetails = () => {
                 '/images/hero-model.jpg'
               }
               alt={product.name}
-              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              loading="eager"
+              imgClassName="transition-transform duration-500 group-hover:scale-[1.03]"
             />
             
             {/* Floating Wishlist Button */}
@@ -598,8 +581,12 @@ export const ProductDetails = () => {
           <div>
             <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-[#18523D] font-bold mb-1">
               <span>{product.category}</span>
-              <span>&bull;</span>
-              <span>{product.subCategory}</span>
+              {product.subCategory && (
+                <>
+                  <span>&bull;</span>
+                  <span>{product.subCategory}</span>
+                </>
+              )}
             </div>
 
             <h1 className="font-serif text-3xl sm:text-4xl font-bold text-stone-900 leading-tight">
@@ -1216,7 +1203,9 @@ export const ProductDetails = () => {
                   Patron Commentary & Experiences ({reviewsData.reviews.length})
                 </h4>
 
-                {reviewsData.reviews.length === 0 ? (
+                {isLoadingReviews ? (
+                  <BrandLoader variant="section" label="Loading Patron Reviews..." />
+                ) : reviewsData.reviews.length === 0 ? (
                   <div className="text-center py-12 px-4 rounded-2xl bg-[#FAF7F2] border border-stone-200 space-y-2">
                     <Crown className="w-8 h-8 text-[#D4AF37] mx-auto opacity-75" />
                     <p className="font-serif text-base font-bold text-stone-800">
@@ -1285,6 +1274,8 @@ export const ProductDetails = () => {
                                 key={imgIdx}
                                 src={imgUrl}
                                 alt="Review asset"
+                                loading="lazy"
+                                decoding="async"
                                 className="w-14 h-16 rounded-xl object-cover border border-stone-200"
                               />
                             ))}
@@ -1301,7 +1292,7 @@ export const ProductDetails = () => {
       </div>
 
       {/* Related Products Showcase - Same Category Creations */}
-      {relatedProducts.length > 0 && (
+      {(isLoadingRelated || relatedProducts.length > 0) && (
         <div className="space-y-6">
           <div className="flex items-center justify-between pb-3 border-b border-stone-200">
             <div>
@@ -1323,11 +1314,15 @@ export const ProductDetails = () => {
               View All &rarr;
             </Link>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
-            {relatedProducts.map((p) => (
-              <ProductCard key={p.id || p._id} product={p} />
-            ))}
-          </div>
+          {isLoadingRelated && relatedProducts.length === 0 ? (
+            <ProductGridSkeleton count={4} cols={4} />
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
+              {relatedProducts.map((p) => (
+                <ProductCard key={p.id || p._id} product={p} />
+              ))}
+            </div>
+          )}
         </div>
       )}
 

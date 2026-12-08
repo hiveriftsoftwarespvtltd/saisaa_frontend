@@ -7,9 +7,27 @@ import { AdminProvider, useAdmin } from '../context/AdminContext';
 
 const AdminLayoutInner = () => {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const { isAuthenticated, isServerOnline, serverError, isRetryingAll, retryAll } = useAdmin();
+  const {
+    isAuthenticated,
+    isAuthChecking,
+    isServerOnline,
+    serverError,
+    isRetryingAll,
+    retryAll,
+  } = useAdmin();
 
-  // If user explicitly logged out, redirect to admin login
+  // 1. While actively validating session, display secure loading splash
+  if (isAuthChecking) {
+    return (
+      <div className="min-h-screen bg-[#061A13] flex flex-col items-center justify-center text-center p-6 text-stone-200">
+        <div className="w-10 h-10 rounded-full border-2 border-[#D4AF37] border-t-transparent animate-spin mb-4" />
+        <p className="font-serif text-lg tracking-widest text-[#F7E7BE] font-bold">SAISAA ATELIER</p>
+        <p className="text-[11px] text-stone-400 uppercase tracking-widest mt-1">Verifying Administrator Access...</p>
+      </div>
+    );
+  }
+
+  // 2. If unauthenticated, redirect to admin login
   if (!isAuthenticated) {
     return <Navigate to="/admin/login" replace />;
   }

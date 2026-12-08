@@ -9,6 +9,7 @@ import { PRODUCTS } from '../data/products';
 import { ProductCard } from '../components/ProductCard';
 import { HeroSlideshow } from '../components/HeroSlideshow';
 import { QuickViewModal } from '../components/QuickViewModal';
+import { ProductGridSkeleton } from '../components/common/BrandLoader';
 import { useToast } from '../context/ToastContext';
 import { apiClient, API_ENDPOINTS, API_BASE_URL, resolveProductImageUrl } from '../config';
 
@@ -117,7 +118,7 @@ export const Home = () => {
     const fetchStorefrontProducts = async () => {
       try {
         setIsLoadingProducts(true);
-        const res = await apiClient.get(API_ENDPOINTS.PRODUCTS.LIST(100));
+        const res = await apiClient.get(API_ENDPOINTS.PRODUCTS.LIST(500));
         const serverItems = res?.data?.items || res?.data;
         if (Array.isArray(serverItems) && serverItems.length > 0 && isMounted) {
           const normalized = serverItems.map((p) => {
@@ -363,6 +364,7 @@ export const Home = () => {
                       alt={cat.name}
                       className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700 ease-out"
                       loading="lazy"
+                      decoding="async"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#082017]/90 via-[#082017]/25 to-transparent" />
 
@@ -418,18 +420,7 @@ export const Home = () => {
         </div>
 
         {isLoadingProducts ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-7">
-            {[1, 2, 3].map((n) => (
-              <div
-                key={n}
-                className="bg-white rounded-2xl overflow-hidden border border-[#E6DEC8] p-3 space-y-3"
-              >
-                <div className="aspect-[4/4.6] bg-stone-200/60 rounded-xl animate-pulse" />
-                <div className="h-4 w-3/4 bg-stone-200/70 rounded animate-pulse" />
-                <div className="h-3 w-1/2 bg-stone-200/50 rounded animate-pulse" />
-              </div>
-            ))}
-          </div>
+          <ProductGridSkeleton count={3} theme="light" aspect="aspect-[4/4.6]" />
         ) : featuredProducts.length > 0 ? (
           (() => {
             const useSpotlight =
@@ -529,18 +520,7 @@ export const Home = () => {
           </div>
 
           {isLoadingProducts ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-7">
-              {[1, 2, 3].map((n) => (
-                <div
-                  key={n}
-                  className="bg-[#0E2F23] rounded-2xl overflow-hidden border border-[#D4AF37]/25 p-3 space-y-3"
-                >
-                  <div className="aspect-[4/4.6] bg-[#071F17] rounded-xl animate-pulse" />
-                  <div className="h-4 w-3/4 bg-white/10 rounded animate-pulse" />
-                  <div className="h-3 w-1/2 bg-white/10 rounded animate-pulse" />
-                </div>
-              ))}
-            </div>
+            <ProductGridSkeleton count={3} theme="dark" aspect="aspect-[4/4.6]" />
           ) : bestSellerProducts.length > 0 ? (
             (() => {
               const useSpotlight =
@@ -670,6 +650,7 @@ export const Home = () => {
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                       style={{ objectPosition: banner.objectPosition || 'center top' }}
                       loading="lazy"
+                      decoding="async"
                     />
                     <div className="pointer-events-none absolute inset-3 rounded-xl border border-[#D4AF37]/30 hidden sm:block" />
                     <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-[#09231A]/75 backdrop-blur-xs border border-[#D4AF37]/45 text-[#F7E7BE] text-[10px] font-mono font-bold">
@@ -815,6 +796,7 @@ export const Home = () => {
                         className="w-full h-full object-cover"
                         style={{ objectPosition: story.objectPosition || 'center top' }}
                         loading="lazy"
+                      decoding="async"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-[#09231A]/75 via-[#09231A]/10 to-transparent pointer-events-none" />
 

@@ -43,7 +43,7 @@ export const AdminSettings = () => {
 
   const [paymentSettings, setPaymentSettings] = useState({
     upiVpa: 'saisaa@icici',
-    razorpayKeyId: 'rzp_live_893849102834',
+    razorpayKeyId: '',
     codAvailable: true,
     autoRefundApproval: false,
   });

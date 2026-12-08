@@ -45,6 +45,8 @@ export const About = () => {
               <img
                 src="/images/maroon-story.jpg"
                 alt="Artisan Craftsmanship Embroidery"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover"
               />
             </div>
@@ -55,6 +57,8 @@ export const About = () => {
                 <img
                   src="/images/01_shop_hero_banner.jpg"
                   alt="Folded Silk Fabrics"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover object-bottom"
                 />
               </div>
@@ -115,6 +119,8 @@ export const About = () => {
               <img
                 src="/images/06_product_5.jpg"
                 alt="Saisaa Modern Silhouette"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover object-top hover:scale-105 transition-transform duration-700"
               />
             </div>
