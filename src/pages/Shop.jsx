@@ -20,11 +20,6 @@ const FilterContent = ({
   onSubCategoryChange,
   availableSubCategories,
   categoryProductsCount,
-  selectedFabric,
-  onFabricChange,
-  fabrics,
-  priceMax,
-  onPriceChange,
   onClearFilters,
   allProducts = [],
   categories = [],
@@ -201,65 +196,21 @@ const FilterContent = ({
         </div>
       </div>
       )}
-
-      {/* 3. Fabric Filter */}
-      <div>
-        <div className="flex items-center justify-between mb-2.5">
-          <label className="block text-xs font-bold uppercase tracking-wider text-stone-800">
-            Fabric
-          </label>
-          {selectedFabric !== 'all' && (
-            <button
-              onClick={() => onFabricChange('all')}
-              className="text-[10px] text-[#18523D] hover:underline font-medium"
-            >
-              Clear
-            </button>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {fabrics.map((f) => (
-            <button
-              key={f}
-              onClick={() => onFabricChange(f)}
-              className={`text-xs px-2.5 py-1.5 rounded-lg border transition-all ${
-                selectedFabric === f
-                  ? 'bg-[#09231A] text-[#F7E7BE] border-[#09231A] font-bold'
-                  : 'border-stone-200 text-stone-600 hover:border-stone-300 bg-white'
-              }`}
-            >
-              {f === 'all' ? 'All Fabrics' : f}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* 4. Max Price Slider */}
-      <div>
-        <div className="flex items-center justify-between mb-2">
-          <label className="text-xs font-bold uppercase tracking-wider text-stone-800">
-            Max Price
-          </label>
-          <span className="text-xs font-bold text-[#09231A]">
-            ₹{priceMax.toLocaleString('en-IN')}
-          </span>
-        </div>
-        <input
-          type="range"
-          min="4000"
-          max="35000"
-          step="1000"
-          value={priceMax}
-          onChange={(e) => onPriceChange(Number(e.target.value))}
-          className="w-full accent-[#09231A]"
-        />
-        <div className="flex justify-between text-[10px] text-stone-400 mt-1">
-          <span>₹4,000</span>
-          <span>₹35,000</span>
-        </div>
-      </div>
     </div>
   );
+};
+
+const getEffectivePrice = (item) => {
+  if (Array.isArray(item?.sizeVariants) && item.sizeVariants.length > 0) {
+    const prices = item.sizeVariants
+      .map((v) => Number(v?.price))
+      .filter((p) => Number.isFinite(p) && p > 0);
+    if (prices.length > 0) {
+      return Math.min(...prices);
+    }
+  }
+  const base = Number(item?.price);
+  return Number.isFinite(base) ? base : 0;
 };
 
 export const Shop = ({ forcedCategory = null }) => {
@@ -272,14 +223,13 @@ export const Shop = ({ forcedCategory = null }) => {
   const categoryParam = forcedCategory || categorySlug || searchParams.get('category') || 'all';
   const subCategoryParam = searchParams.get('subCategory') || 'all';
   const searchParam = searchParams.get('search') || '';
+  const sortParam = searchParams.get('sort') || 'featured';
   const tagParam = searchParams.get('tag') || '';
 
   const [selectedCategory, setSelectedCategory] = useState(categoryParam);
   const [selectedSubCategory, setSelectedSubCategory] = useState(subCategoryParam);
   const [searchQuery, setSearchQuery] = useState(searchParam);
-  const [selectedFabric, setSelectedFabric] = useState('all');
-  const [sortBy, setSortBy] = useState('featured');
-  const [priceMax, setPriceMax] = useState(35000);
+  const [sortBy, setSortBy] = useState(sortParam);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [productsList, setProductsList] = useState([]);
   const [liveCategories, setLiveCategories] = useState([]);
@@ -349,8 +299,8 @@ export const Shop = ({ forcedCategory = null }) => {
     }
   };
 
-  // Sync state when URL parameters change
-  React.useEffect(() => {
+  // Sync state when URL route or URL search params change externally
+  useEffect(() => {
     if (forcedCategory) {
       setSelectedCategory(forcedCategory);
     } else if (categorySlug) {
@@ -362,9 +312,30 @@ export const Shop = ({ forcedCategory = null }) => {
     }
     setSelectedSubCategory(searchParams.get('subCategory') || 'all');
     setSearchQuery(searchParams.get('search') || '');
+    setSortBy(searchParams.get('sort') || 'featured');
   }, [forcedCategory, categorySlug, searchParams]);
 
-  const fabrics = ['all', 'Velvet', 'Silk', 'Georgette', 'Chanderi', 'Organza', 'Cotton'];
+  const handleSearchInputChange = (value) => {
+    setSearchQuery(value);
+    const nextParams = new URLSearchParams(searchParams);
+    if (value) {
+      nextParams.set('search', value);
+    } else {
+      nextParams.delete('search');
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
+
+  const handleSortChange = (nextSort) => {
+    setSortBy(nextSort);
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextSort && nextSort !== 'featured') {
+      nextParams.set('sort', nextSort);
+    } else {
+      nextParams.delete('sort');
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
 
   // Calculate dynamic sub-categories belonging to currently selected category
   const availableSubCategories = useMemo(() => {
@@ -488,35 +459,29 @@ export const Shop = ({ forcedCategory = null }) => {
         ) {
           return false;
         }
-        // 3. Search term
-        if (searchQuery.trim()) {
-          const query = searchQuery.toLowerCase();
-          const matchesName = (item.name || '').toLowerCase().includes(query);
-          const matchesCategory = itemCat.includes(query);
-          const matchesSubCategory = (itemSub || '').toLowerCase().includes(query);
-          const matchesFabric = (item.fabric || '').toLowerCase().includes(query);
-          const matchesWork = (item.work || '').toLowerCase().includes(query);
-          if (
-            !matchesName &&
-            !matchesCategory &&
-            !matchesSubCategory &&
-            !matchesFabric &&
-            !matchesWork
-          ) {
+        // 3. Multi-word tokenized search across product fields
+        const cleanQuery = searchQuery.trim().toLowerCase();
+        if (cleanQuery) {
+          const tokens = cleanQuery.split(/\s+/).filter(Boolean);
+          const searchableText = [
+            item.name,
+            itemCat,
+            itemSub,
+            item.fabric,
+            item.work,
+            item.color,
+            item.sku,
+            item.description,
+          ]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+
+          if (!tokens.every((token) => searchableText.includes(token))) {
             return false;
           }
         }
-        // 4. Fabric
-        if (selectedFabric !== 'all') {
-          if (!(item.fabric || '').toLowerCase().includes(selectedFabric.toLowerCase())) {
-            return false;
-          }
-        }
-        // 5. Price
-        if (item.price > priceMax) {
-          return false;
-        }
-        // 6. Tag
+        // 4. Tag
         if (tagParam === 'bestseller' && !item.isBestSeller) {
           return false;
         }
@@ -526,21 +491,37 @@ export const Shop = ({ forcedCategory = null }) => {
         return true;
       })
       .sort((a, b) => {
-        if (sortBy === 'price-low') return a.price - b.price;
-        if (sortBy === 'price-high') return b.price - a.price;
-        if (sortBy === 'rating') return (b.rating || 0) - (a.rating || 0);
-        return 0; // featured default
+        if (sortBy === 'price-low') {
+          return getEffectivePrice(a) - getEffectivePrice(b);
+        }
+        if (sortBy === 'price-high') {
+          return getEffectivePrice(b) - getEffectivePrice(a);
+        }
+        if (sortBy === 'rating') {
+          const ratingDiff = (Number(b.rating) || 0) - (Number(a.rating) || 0);
+          if (ratingDiff !== 0) return ratingDiff;
+          return (Number(b.reviewCount) || 0) - (Number(a.reviewCount) || 0);
+        }
+        if (sortBy === 'newest') {
+          const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return timeB - timeA;
+        }
+        // Featured / Best Match: prioritize featured & best sellers first while keeping order
+        const scoreA = (a.isFeatured ? 2 : 0) + (a.isBestSeller ? 1 : 0);
+        const scoreB = (b.isFeatured ? 2 : 0) + (b.isBestSeller ? 1 : 0);
+        return scoreB - scoreA;
       });
-  }, [productsList, selectedCategory, selectedSubCategory, availableSubCategories, searchQuery, selectedFabric, priceMax, sortBy, tagParam]);
+  }, [productsList, selectedCategory, selectedSubCategory, availableSubCategories, searchQuery, sortBy, tagParam]);
 
-  // 6 products per page (grid of 2 rows x 3 columns on desktop)
-  const ITEMS_PER_PAGE = 6;
+  const hasSidebarFilters = !forcedCategory || availableSubCategories.length > 0;
+  const ITEMS_PER_PAGE = hasSidebarFilters ? 6 : 8;
   const [currentPage, setCurrentPage] = useState(1);
 
   // Reset page whenever any filter / category changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [selectedCategory, selectedSubCategory, searchQuery, selectedFabric, priceMax, sortBy, tagParam]);
+  }, [selectedCategory, selectedSubCategory, searchQuery, sortBy, tagParam]);
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / ITEMS_PER_PAGE));
   const activePage = Math.min(Math.max(currentPage, 1), totalPages);
@@ -548,7 +529,7 @@ export const Shop = ({ forcedCategory = null }) => {
   const paginatedProducts = useMemo(() => {
     const startIndex = (activePage - 1) * ITEMS_PER_PAGE;
     return filteredProducts.slice(startIndex, startIndex + ITEMS_PER_PAGE);
-  }, [filteredProducts, activePage]);
+  }, [filteredProducts, activePage, ITEMS_PER_PAGE]);
 
   const startItem = filteredProducts.length === 0 ? 0 : (activePage - 1) * ITEMS_PER_PAGE + 1;
   const endItem = Math.min(activePage * ITEMS_PER_PAGE, filteredProducts.length);
@@ -582,17 +563,13 @@ export const Shop = ({ forcedCategory = null }) => {
     setSelectedCategory(forcedCategory || 'all');
     setSelectedSubCategory('all');
     setSearchQuery('');
-    setSelectedFabric('all');
-    setPriceMax(35000);
     setSortBy('featured');
     setCurrentPage(1);
     setSearchParams({});
   };
 
   const hasActiveFilters =
-    selectedSubCategory !== 'all' ||
-    selectedFabric !== 'all' ||
-    priceMax < 35000 ||
+    (availableSubCategories.length > 0 && selectedSubCategory !== 'all') ||
     searchQuery.trim().length > 0;
 
   const getCategoryDetails = () => {
@@ -818,16 +795,18 @@ export const Shop = ({ forcedCategory = null }) => {
         <div className="p-4 sm:p-5 rounded-2xl bg-white border border-[#D4AF37]/25 shadow-sm space-y-3.5">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <button
-                onClick={() => setMobileFilterOpen(true)}
-                className="lg:hidden flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#09231A] text-[#F7E7BE] text-xs font-bold uppercase tracking-wider shadow-xs hover:bg-[#123B2D] transition-colors"
-              >
-                <SlidersHorizontal className="w-4 h-4" />
-                <span>Filters</span>
-                {hasActiveFilters && (
-                  <span className="w-2 h-2 rounded-full bg-[#D4AF37]" />
-                )}
-              </button>
+              {hasSidebarFilters && (
+                <button
+                  onClick={() => setMobileFilterOpen(true)}
+                  className="lg:hidden flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#09231A] text-[#F7E7BE] text-xs font-bold uppercase tracking-wider shadow-xs hover:bg-[#123B2D] transition-colors"
+                >
+                  <SlidersHorizontal className="w-4 h-4" />
+                  <span>Filters</span>
+                  {hasActiveFilters && (
+                    <span className="w-2 h-2 rounded-full bg-[#D4AF37]" />
+                  )}
+                </button>
+              )}
 
               <span className="text-xs text-stone-500 font-medium">
                 {loadingLiveProducts && productsList.length === 0 ? (
@@ -844,14 +823,24 @@ export const Shop = ({ forcedCategory = null }) => {
             <div className="flex flex-wrap items-center gap-3">
               {/* Quick Search */}
               <div className="relative flex-1 sm:w-64">
-                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" />
                 <input
                   type="text"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search cuts, fabrics, craft..."
-                  className="w-full text-xs pl-9 pr-3 py-2 rounded-xl border border-stone-200 focus:outline-none focus:border-[#09231A] transition-colors"
+                  onChange={(e) => handleSearchInputChange(e.target.value)}
+                  placeholder="Search products, color, fabric, SKU..."
+                  className="w-full text-xs pl-9 pr-8 py-2 rounded-xl border border-stone-200 focus:outline-none focus:border-[#09231A] transition-colors"
                 />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => handleSearchInputChange('')}
+                    aria-label="Clear search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-0.5 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
 
               {/* Sort By Dropdown */}
@@ -859,10 +848,11 @@ export const Shop = ({ forcedCategory = null }) => {
                 <span className="text-xs text-stone-500 hidden sm:inline">Sort:</span>
                 <select
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  className="text-xs font-semibold py-2 px-3 rounded-xl border border-stone-200 bg-white focus:outline-none focus:border-[#09231A] text-stone-800"
+                  onChange={(e) => handleSortChange(e.target.value)}
+                  className="text-xs font-semibold py-2 px-3 rounded-xl border border-stone-200 bg-white focus:outline-none focus:border-[#09231A] text-stone-800 cursor-pointer"
                 >
                   <option value="featured">Featured / Best Match</option>
+                  <option value="newest">Newest Arrivals</option>
                   <option value="price-low">Price: Low to High</option>
                   <option value="price-high">Price: High to Low</option>
                   <option value="rating">Top Rated</option>
@@ -950,35 +940,11 @@ export const Shop = ({ forcedCategory = null }) => {
                   </button>
                 </span>
               )}
-              {selectedFabric !== 'all' && (
-                <span className="inline-flex items-center gap-1.5 text-xs bg-stone-100 text-stone-800 border border-stone-200 px-3 py-1 rounded-full font-medium">
-                  <span>Fabric: {selectedFabric}</span>
-                  <button
-                    onClick={() => setSelectedFabric('all')}
-                    className="text-stone-500 hover:text-stone-800"
-                    aria-label="Remove fabric filter"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </span>
-              )}
-              {priceMax < 35000 && (
-                <span className="inline-flex items-center gap-1.5 text-xs bg-stone-100 text-stone-800 border border-stone-200 px-3 py-1 rounded-full font-medium">
-                  <span>Under ₹{priceMax.toLocaleString('en-IN')}</span>
-                  <button
-                    onClick={() => setPriceMax(35000)}
-                    className="text-stone-500 hover:text-stone-800"
-                    aria-label="Reset max price"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </span>
-              )}
               {searchQuery.trim() && (
                 <span className="inline-flex items-center gap-1.5 text-xs bg-stone-100 text-stone-800 border border-stone-200 px-3 py-1 rounded-full font-medium">
                   <span>"{searchQuery}"</span>
                   <button
-                    onClick={() => setSearchQuery('')}
+                    onClick={() => handleSearchInputChange('')}
                     className="text-stone-500 hover:text-stone-800"
                     aria-label="Clear search"
                   >
@@ -996,39 +962,44 @@ export const Shop = ({ forcedCategory = null }) => {
           )}
         </div>
 
-        {/* Main Grid: Sticky Desktop Filter Sidebar & Product Showcase */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
+        {/* Main Grid: Adaptive Sticky Filter Sidebar & Full-Width Product Showcase */}
+        <div className={`grid grid-cols-1 ${hasSidebarFilters ? 'lg:grid-cols-4' : ''} gap-8 items-start`}>
           
-          {/* Desktop Sticky Sidebar Filters */}
-          <aside className="hidden lg:block lg:col-span-1 sticky top-24 self-start">
-            <div className="bg-white rounded-2xl p-6 border border-[#D4AF37]/25 shadow-sm max-h-[calc(100vh-7rem)] overflow-y-auto">
-              <FilterContent
-                forcedCategory={forcedCategory}
-                selectedCategory={selectedCategory}
-                onCategoryChange={handleCategoryChange}
-                selectedSubCategory={selectedSubCategory}
-                onSubCategoryChange={setSelectedSubCategory}
-                availableSubCategories={availableSubCategories}
-                categoryProductsCount={categoryProductsCount}
-                selectedFabric={selectedFabric}
-                onFabricChange={setSelectedFabric}
-                fabrics={fabrics}
-                priceMax={priceMax}
-                onPriceChange={setPriceMax}
-                onClearFilters={clearFilters}
-                allProducts={productsList}
-                categories={liveCategories}
-              />
-            </div>
-          </aside>
+          {/* Desktop Sticky Sidebar Filters (Rendered only when Category or Sub-Category filters exist) */}
+          {hasSidebarFilters && (
+            <aside className="hidden lg:block lg:col-span-1 sticky top-24 self-start">
+              <div className="bg-white rounded-2xl p-6 border border-[#D4AF37]/25 shadow-sm max-h-[calc(100vh-7rem)] overflow-y-auto">
+                <FilterContent
+                  forcedCategory={forcedCategory}
+                  selectedCategory={selectedCategory}
+                  onCategoryChange={handleCategoryChange}
+                  selectedSubCategory={selectedSubCategory}
+                  onSubCategoryChange={setSelectedSubCategory}
+                  availableSubCategories={availableSubCategories}
+                  categoryProductsCount={categoryProductsCount}
+                  onClearFilters={clearFilters}
+                  allProducts={productsList}
+                  categories={liveCategories}
+                />
+              </div>
+            </aside>
+          )}
 
           {/* Product Cards Grid */}
-          <main id="shop-products-section" className="lg:col-span-3">
+          <main id="shop-products-section" className={hasSidebarFilters ? 'lg:col-span-3' : 'w-full'}>
             {loadingLiveProducts && productsList.length === 0 ? (
-              <ProductGridSkeleton count={6} theme="light" />
+              <ProductGridSkeleton
+                count={hasSidebarFilters ? 6 : 8}
+                cols={hasSidebarFilters ? 3 : 4}
+                theme="light"
+              />
             ) : filteredProducts.length > 0 ? (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+                <div
+                  className={`grid grid-cols-1 sm:grid-cols-2 ${
+                    hasSidebarFilters ? 'lg:grid-cols-3' : 'lg:grid-cols-3 xl:grid-cols-4'
+                  } gap-6 sm:gap-8`}
+                >
                   {paginatedProducts.map((product) => (
                     <ProductCard
                       key={product.id}
@@ -1103,9 +1074,9 @@ export const Shop = ({ forcedCategory = null }) => {
                   No matching royal creations found
                 </p>
                 <p className="text-xs text-stone-500 max-w-md mx-auto mb-6">
-                  {selectedSubCategory !== 'all'
+                  {selectedSubCategory !== 'all' && availableSubCategories.length > 0
                     ? `No products currently match the sub-category "${selectedSubCategory}". Try switching to another sub-category or resetting filters.`
-                    : 'Try widening your price range, searching for different fabric names, or resetting your filters.'}
+                    : 'Try a different search keyword, color, or fabric name, or clear your active filters.'}
                 </p>
                 <button
                   onClick={clearFilters}
@@ -1225,7 +1196,7 @@ export const Shop = ({ forcedCategory = null }) => {
       </div>
 
       {/* Mobile Slide-Over Filter Drawer */}
-      {mobileFilterOpen && (
+      {hasSidebarFilters && mobileFilterOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           {/* Backdrop */}
           <div
@@ -1259,11 +1230,6 @@ export const Shop = ({ forcedCategory = null }) => {
                 onSubCategoryChange={setSelectedSubCategory}
                 availableSubCategories={availableSubCategories}
                 categoryProductsCount={categoryProductsCount}
-                selectedFabric={selectedFabric}
-                onFabricChange={setSelectedFabric}
-                fabrics={fabrics}
-                priceMax={priceMax}
-                onPriceChange={setPriceMax}
                 onClearFilters={clearFilters}
                 allProducts={productsList}
                 categories={liveCategories}
