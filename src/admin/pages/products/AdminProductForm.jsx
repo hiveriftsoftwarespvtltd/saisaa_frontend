@@ -161,6 +161,7 @@ export const AdminProductForm = () => {
   });
 
   const hydratedProductIdRef = useRef(existingProduct ? (existingProduct.id || existingProduct._id) : null);
+  const isSareeCategory = String(formData.category || '').toLowerCase().includes('saree');
 
   // Hydrate form if existingProduct loads asynchronously (e.g. direct URL refresh)
   useEffect(() => {
@@ -245,11 +246,22 @@ export const AdminProductForm = () => {
       ...(TAXONOMY_SUBCATEGORIES[newCat] || []),
       ...fromCategoryObj,
     ];
+    const nextIsSaree = String(newCat || '').toLowerCase().includes('saree');
     setFormData((prev) => ({
       ...prev,
       category: newCat,
       subCategory: matchingSubs[0] || '',
+      ...(nextIsSaree
+        ? {
+            isFreeSize: false,
+            sizes: ['Standard'],
+            sizeVariants: [],
+          }
+        : {}),
     }));
+    if (nextIsSaree) {
+      setHasSizePricing(false);
+    }
     setIsCustomSubCat(false);
   };
 
@@ -424,7 +436,7 @@ export const AdminProductForm = () => {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    const cleanedVariants = hasSizePricing
+    const cleanedVariants = !isSareeCategory && hasSizePricing
       ? (formData.sizeVariants || [])
           .filter((v) => v.size && v.price !== '')
           .map((v) => ({
@@ -470,14 +482,15 @@ export const AdminProductForm = () => {
       discount: calculatedDiscount,
       isFeatured: Boolean(formData.isFeatured),
       isBestSeller: Boolean(formData.isBestSeller),
-      isFreeSize: Boolean(formData.isFreeSize),
-      sizes:
-        formData.isFreeSize
+      isFreeSize: isSareeCategory ? false : Boolean(formData.isFreeSize),
+      sizes: isSareeCategory
+        ? ['Standard']
+        : formData.isFreeSize
           ? ['Free Size']
           : hasSizePricing && cleanedVariants.length > 0
           ? cleanedVariants.map((v) => v.size)
           : formData.sizes,
-      sizeVariants: formData.isFreeSize ? [] : cleanedVariants,
+      sizeVariants: isSareeCategory || formData.isFreeSize ? [] : cleanedVariants,
     };
 
     if (isEditing) {
@@ -857,6 +870,7 @@ export const AdminProductForm = () => {
             </div>
 
             {/* Size-Wise Custom Pricing Toggle & Matrix */}
+            {!isSareeCategory && (
             <div className="pt-4 border-t border-stone-100 space-y-4">
               <div className="flex items-center justify-between p-3.5 bg-stone-50 rounded-xl border border-stone-200">
                 <div className="space-y-0.5">
@@ -1007,6 +1021,7 @@ export const AdminProductForm = () => {
                 </div>
               )}
             </div>
+            )}
           </div>
 
           {/* Section 3: Product Details & Fabric Karigari */}
@@ -1145,6 +1160,8 @@ export const AdminProductForm = () => {
             </div>
 
             {/* Free Size Option (No Size Chart) */}
+            {!isSareeCategory && (
+              <>
             <div className="p-4 bg-gradient-to-r from-amber-50/60 to-stone-50 rounded-xl border border-amber-200/80 space-y-2">
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
@@ -1207,6 +1224,8 @@ export const AdminProductForm = () => {
                   })}
                 </div>
               </div>
+            )}
+              </>
             )}
           </div>
         </div>

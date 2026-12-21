@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, MapPin, Phone, User } from 'lucide-react';
+import { Mail, Phone, User } from 'lucide-react';
 
 export const Footer = () => {
   return (
@@ -134,11 +134,6 @@ export const Footer = () => {
                 <Mail className="w-4.5 h-4.5 text-[#D4AF37] shrink-0" />
                 <span>pooja.vishwakarma84@gmail.com</span>
               </a>
-
-              <div className="flex items-center gap-3">
-                <MapPin className="w-4.5 h-4.5 text-[#D4AF37] shrink-0" />
-                <span>New Delhi, India</span>
-              </div>
             </div>
 
             {/* Social Icons & WhatsApp Group */}

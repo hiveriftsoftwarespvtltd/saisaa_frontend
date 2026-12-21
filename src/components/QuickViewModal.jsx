@@ -4,9 +4,12 @@ import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { Link } from 'react-router-dom';
 import { ProductPhotoFrame } from './common/ProductPhotoFrame';
+import { isSareeProduct } from '../utils/productHelpers';
 
 export const QuickViewModal = ({ product, onClose }) => {
-  const isUnstitched = Boolean(
+  const isSaree = isSareeProduct(product);
+
+  const isUnstitched = !isSaree && Boolean(
     (typeof product?.category === 'string' && product.category.toLowerCase().includes('unstitched')) ||
     (typeof product?.subCategory === 'string' && product.subCategory.toLowerCase().includes('unstitched')) ||
     (typeof product?.name === 'string' && product.name.toLowerCase().includes('unstitched')) ||
@@ -14,7 +17,7 @@ export const QuickViewModal = ({ product, onClose }) => {
     (Array.isArray(product?.tags) && product.tags.some((t) => typeof t === 'string' && t.toLowerCase().includes('unstitched')))
   );
 
-  const isFreeSize = Boolean(
+  const isFreeSize = !isSaree && Boolean(
     product?.isFreeSize === true ||
     (Array.isArray(product?.sizes) && (
       product.sizes.includes('Free Size') ||
@@ -26,7 +29,9 @@ export const QuickViewModal = ({ product, onClose }) => {
   );
 
   const [selectedSize, setSelectedSize] = useState(() =>
-    isUnstitched
+    isSaree
+      ? 'Standard'
+      : isUnstitched
       ? 'Unstitched (Free Size)'
       : isFreeSize
       ? 'Free Size'
@@ -43,7 +48,12 @@ export const QuickViewModal = ({ product, onClose }) => {
   const isWishlisted = isInWishlist(product.id);
 
   const handleAdd = () => {
-    addToCart(product, isFreeSize ? (isUnstitched ? 'Unstitched (Free Size)' : 'Free Size') : selectedSize, quantity);
+    const resolvedSize = isSaree
+      ? 'Standard'
+      : isFreeSize
+      ? (isUnstitched ? 'Unstitched (Free Size)' : 'Free Size')
+      : selectedSize;
+    addToCart(product, resolvedSize, quantity);
     onClose();
   };
 
@@ -126,11 +136,11 @@ export const QuickViewModal = ({ product, onClose }) => {
 
             {/* Price */}
             <div className="flex items-baseline gap-3 mb-5 pb-4 border-b border-stone-200">
-              <span className="text-2xl font-bold text-[#09231A]">
+              <span className="font-price text-2xl font-bold text-[#09231A]">
                 ₹{product.price.toLocaleString('en-IN')}
               </span>
               {product.originalPrice && (
-                <span className="text-sm text-stone-400 line-through">
+                <span className="font-price text-sm text-stone-400 line-through">
                   ₹{product.originalPrice.toLocaleString('en-IN')}
                 </span>
               )}
@@ -144,8 +154,8 @@ export const QuickViewModal = ({ product, onClose }) => {
               {product.description}
             </p>
 
-            {/* Size Selector */}
-            {isFreeSize ? (
+            {/* Size Selector (Hidden for Sarees) */}
+            {!isSaree && (isFreeSize ? (
               <div className="mb-5 p-3 bg-[#FAF7F2] border border-[#D4AF37]/30 rounded-xl flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <div className="w-7 h-7 rounded-lg bg-[#18523D]/10 flex items-center justify-center text-[#18523D] shrink-0">
@@ -195,7 +205,7 @@ export const QuickViewModal = ({ product, onClose }) => {
                   ))}
                 </div>
               </div>
-            )}
+            ))}
 
 
             {/* Quantity */}

@@ -30,6 +30,7 @@ import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 import { PRODUCTS } from '../data/products';
 import { apiClient, API_ENDPOINTS } from '../config';
+import { getDefaultCartSize } from '../utils/productHelpers';
 import { OrdersListSkeleton } from '../components/common/BrandLoader';
 import { ProductPhotoFrame } from '../components/common/ProductPhotoFrame';
 
@@ -697,7 +698,7 @@ export const Account = () => {
                               <p className="text-xs text-stone-500">
                                 Color: {order.color} &bull; Qty: {order.qty}
                               </p>
-                              <p className="text-sm font-bold text-[#09231A]">
+                              <p className="font-price text-sm font-bold text-[#09231A]">
                                 ₹{order.price.toLocaleString('en-IN')}
                               </p>
                             </div>
@@ -1000,7 +1001,7 @@ export const Account = () => {
                                 >
                                   {p.name}
                                 </Link>
-                                <p className="text-xs font-bold text-[#09231A] pt-1">
+                                <p className="font-price text-xs font-bold text-[#09231A] pt-1">
                                   ₹{Number(p.price || 0).toLocaleString('en-IN')}
                                 </p>
                               </div>
@@ -1008,7 +1009,7 @@ export const Account = () => {
                               <button
                                 type="button"
                                 onClick={() => {
-                                  addToCart(p, (p.sizes && p.sizes[0]) || 'Standard', 1);
+                                  addToCart(p, getDefaultCartSize(p), 1);
                                 }}
                                 className="w-full bg-[#E5C786] hover:bg-[#D4AF37] text-[#09231A] py-2 px-3 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
                               >
@@ -1077,7 +1078,7 @@ export const Account = () => {
                             <span className="text-xs font-bold text-stone-900">Order #{order.id}</span>
                             <h4 className="font-serif text-base font-bold text-stone-900">{order.productName}</h4>
                             <p className="text-xs text-stone-500">Ordered on {order.date} &bull; Qty: {order.qty}</p>
-                            <p className="text-sm font-bold text-[#09231A]">₹{order.price.toLocaleString('en-IN')}</p>
+                            <p className="font-price text-sm font-bold text-[#09231A]">₹{order.price.toLocaleString('en-IN')}</p>
                           </div>
                         </div>
 
@@ -1408,7 +1409,7 @@ export const Account = () => {
                 </div>
                 <div className="text-xs">
                   <h5 className="font-bold text-stone-900">Handcrafted & Quality Checked</h5>
-                  <p className="text-stone-500">Saisaa Atelier, New Delhi</p>
+                  <p className="text-stone-500">Saisaa Quality Check &amp; Packing</p>
                 </div>
               </div>
 

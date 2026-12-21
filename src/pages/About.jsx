@@ -43,11 +43,11 @@ export const About = () => {
             {/* Base Artisan Image */}
             <div className="relative w-full max-w-sm h-64 sm:h-80 rounded-2xl overflow-hidden shadow-md border border-stone-200">
               <img
-                src="/images/maroon-story.jpg"
+                src="/images/saree-2456-story.jpg"
                 alt="Artisan Craftsmanship Embroidery"
                 loading="lazy"
                 decoding="async"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover object-top"
               />
             </div>
 
@@ -313,9 +313,9 @@ export const About = () => {
             <div className="lg:col-span-6 h-64 sm:h-80 lg:h-full py-6 lg:py-0 overflow-hidden flex items-center justify-center">
               <div className="relative w-full h-full max-h-[360px] rounded-2xl overflow-hidden border border-[#D4AF37]/30 shadow-xl">
                 <img
-                  src="/images/maroon-story.jpg"
+                  src="/images/saree-2456-story.jpg"
                   alt="Artisanal Handloom Embroidery"
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover object-top"
                 />
               </div>
             </div>

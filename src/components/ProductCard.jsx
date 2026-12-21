@@ -4,6 +4,7 @@ import { Heart, ShoppingBag, Eye, Star, Crown, Minus, Plus, Zap } from 'lucide-r
 import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
 import { ProductPhotoFrame } from './common/ProductPhotoFrame';
+import { isSareeProduct } from '../utils/productHelpers';
 
 const CardActionButtons = ({
   product,
@@ -153,7 +154,7 @@ const HoverQuickBagDock = ({
       }`}
     >
       <ShoppingBag className={`w-3.5 h-3.5 ${isRoyal ? '' : 'text-[#D4AF37]'}`} />
-      <span>Quick Bag ({quickSizeLabel})</span>
+      <span>{quickSizeLabel ? `Quick Bag (${quickSizeLabel})` : 'Quick Add to Bag'}</span>
     </button>
   );
 };
@@ -175,7 +176,9 @@ export const ProductCard = ({
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
     : 0;
 
-  const isUnstitched = Boolean(
+  const isSaree = isSareeProduct(product);
+
+  const isUnstitched = !isSaree && Boolean(
     (typeof product?.category === 'string' && product.category.toLowerCase().includes('unstitched')) ||
     (typeof product?.subCategory === 'string' && product.subCategory.toLowerCase().includes('unstitched')) ||
     (typeof product?.name === 'string' && product.name.toLowerCase().includes('unstitched')) ||
@@ -183,14 +186,18 @@ export const ProductCard = ({
     (Array.isArray(product?.tags) && product.tags.some((t) => typeof t === 'string' && t.toLowerCase().includes('unstitched')))
   );
 
-  const defaultSize = isUnstitched
+  const defaultSize = isSaree
+    ? 'Standard'
+    : isUnstitched
     ? 'Unstitched (Free Size)'
     : product?.isFreeSize ||
       (Array.isArray(product?.sizes) && product.sizes.includes('Free Size'))
     ? 'Free Size'
     : product?.sizes?.[0] || 'Standard';
 
-  const quickSizeLabel = isUnstitched
+  const quickSizeLabel = isSaree
+    ? ''
+    : isUnstitched
     ? 'Free Size'
     : defaultSize === 'Free Size'
     ? 'Free Size'
@@ -338,11 +345,11 @@ export const ProductCard = ({
 
           <div className="pt-6 mt-6 border-t border-stone-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-baseline gap-2.5 flex-wrap">
-              <span className="font-serif text-2xl sm:text-3xl font-bold text-[#09231A]">
+              <span className="font-price text-2xl sm:text-3xl font-bold text-[#09231A]">
                 ₹{product.price.toLocaleString('en-IN')}
               </span>
               {product.originalPrice && (
-                <span className="text-sm text-stone-400 line-through">
+                <span className="font-price text-sm text-stone-400 line-through">
                   ₹{product.originalPrice.toLocaleString('en-IN')}
                 </span>
               )}
@@ -473,11 +480,11 @@ export const ProductCard = ({
 
           <div className="pt-6 mt-6 border-t border-[#D4AF37]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-baseline gap-2.5 flex-wrap">
-              <span className="font-serif text-2xl sm:text-3xl font-bold text-[#F7E7BE]">
+              <span className="font-price text-2xl sm:text-3xl font-bold text-[#F7E7BE]">
                 ₹{product.price.toLocaleString('en-IN')}
               </span>
               {product.originalPrice && (
-                <span className="text-sm text-stone-400/75 line-through">
+                <span className="font-price text-sm text-stone-400/75 line-through">
                   ₹{product.originalPrice.toLocaleString('en-IN')}
                 </span>
               )}
@@ -686,11 +693,11 @@ export const ProductCard = ({
           <div className="pt-3.5 mt-3.5 border-t border-stone-100 space-y-3">
             <div className="flex items-baseline justify-between gap-2">
               <div className="flex items-baseline gap-1.5 flex-wrap">
-                <span className="font-serif text-lg font-bold text-[#09231A]">
+                <span className="font-price text-lg font-bold text-[#09231A]">
                   ₹{product.price.toLocaleString('en-IN')}
                 </span>
                 {product.originalPrice && (
-                  <span className="text-xs text-stone-400 line-through">
+                  <span className="font-price text-xs text-stone-400 line-through">
                     ₹{product.originalPrice.toLocaleString('en-IN')}
                   </span>
                 )}
@@ -824,11 +831,11 @@ export const ProductCard = ({
           <div className="pt-3.5 mt-3.5 border-t border-[#D4AF37]/20 space-y-3">
             <div className="flex items-baseline justify-between gap-2">
               <div className="flex items-baseline gap-1.5 flex-wrap">
-                <span className="font-serif text-lg font-bold text-[#F7E7BE]">
+                <span className="font-price text-lg font-bold text-[#F7E7BE]">
                   ₹{product.price.toLocaleString('en-IN')}
                 </span>
                 {product.originalPrice && (
-                  <span className="text-xs text-stone-400/75 line-through">
+                  <span className="font-price text-xs text-stone-400/75 line-through">
                     ₹{product.originalPrice.toLocaleString('en-IN')}
                   </span>
                 )}
@@ -970,11 +977,11 @@ export const ProductCard = ({
         <div className="pt-2.5 border-t border-stone-100 space-y-2.5">
           <div className="flex items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-2">
-              <span className="text-base font-bold text-[#09231A]">
+              <span className="font-price text-base font-bold text-[#09231A]">
                 ₹{product.price.toLocaleString('en-IN')}
               </span>
               {product.originalPrice && (
-                <span className="text-xs text-stone-400 line-through">
+                <span className="font-price text-xs text-stone-400 line-through">
                   ₹{product.originalPrice.toLocaleString('en-IN')}
                 </span>
               )}

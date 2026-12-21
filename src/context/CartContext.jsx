@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useToast } from './ToastContext';
 import { apiClient, API_ENDPOINTS } from '../config';
+import { isSareeProduct } from '../utils/productHelpers';
 
 const CartContext = createContext(null);
 
@@ -139,7 +140,8 @@ export const CartProvider = ({ children }) => {
   }, [couponCode, couponDetails]);
 
   const addToCart = (product, size = 'M', quantity = 1, customStitching = false) => {
-    const itemKey = `${product.id}-${size}-${customStitching ? 'custom' : 'standard'}`;
+    const resolvedSize = isSareeProduct(product) ? 'Standard' : size;
+    const itemKey = `${product.id}-${resolvedSize}-${customStitching ? 'custom' : 'standard'}`;
 
     setItems((prev) => {
       const existingIndex = prev.findIndex((i) => i.itemKey === itemKey);
@@ -153,7 +155,7 @@ export const CartProvider = ({ children }) => {
           normalizeItem({
             itemKey,
             product,
-            size,
+            size: resolvedSize,
             quantity,
             customStitching,
             stitchingFee: customStitching ? 1200 : 0,
@@ -163,7 +165,8 @@ export const CartProvider = ({ children }) => {
       }
     });
 
-    addToast(`Added "${product.name.slice(0, 24)}..." (Size: ${size}) to your Bag`, 'cart');
+    const sizeSuffix = isSareeProduct(product) ? '' : ` (Size: ${resolvedSize})`;
+    addToast(`Added "${product.name.slice(0, 24)}..."${sizeSuffix} to your Bag`, 'cart');
   };
 
   const removeFromCart = (itemKey) => {

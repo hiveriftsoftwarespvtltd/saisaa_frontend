@@ -18,6 +18,7 @@ import {
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { PRODUCTS } from '../data/products';
+import { isSareeProduct, getDefaultCartSize } from '../utils/productHelpers';
 
 export const Cart = () => {
   const {
@@ -275,8 +276,12 @@ export const Cart = () => {
                               <span className="font-medium text-stone-700">Fabric:</span> {item.product.fabric || 'Pure Cotton'}
                             </p>
                             <p className="text-[11px] text-stone-400">
-                              Size: <strong className="text-stone-700">{item.size}</strong> &bull;{' '}
-                              <span>GST (5%): ₹{Math.round(((item.product.price + (item.stitchingFee || 0)) * item.quantity) * 0.05).toLocaleString('en-IN')}</span>
+                              {!isSareeProduct(item.product) && (
+                                <>
+                                  Size: <strong className="text-stone-700">{item.size}</strong> &bull;{' '}
+                                </>
+                              )}
+                              <span className="font-price">GST (5%): ₹{Math.round(((item.product.price + (item.stitchingFee || 0)) * item.quantity) * 0.05).toLocaleString('en-IN')}</span>
                             </p>
 
                             <button
@@ -295,7 +300,7 @@ export const Cart = () => {
                           {/* Unit Price */}
                           <div className="text-left sm:text-center">
                             <span className="sm:hidden text-[10px] text-stone-400 block">Price</span>
-                            <span className="text-xs sm:text-sm font-semibold text-stone-800">
+                            <span className="font-price text-xs sm:text-sm font-semibold text-stone-800">
                               ₹{item.product.price.toLocaleString('en-IN')}
                             </span>
                           </div>
@@ -328,7 +333,7 @@ export const Cart = () => {
                           {/* Line Total */}
                           <div className="text-right sm:text-center">
                             <span className="sm:hidden text-[10px] text-stone-400 block">Total</span>
-                            <span className="text-xs sm:text-sm font-bold text-stone-900">
+                            <span className="font-price text-xs sm:text-sm font-bold text-stone-900">
                               ₹{(item.product.price * item.quantity).toLocaleString('en-IN')}
                             </span>
                           </div>
@@ -376,7 +381,7 @@ export const Cart = () => {
                 {/* Subtotal */}
                 <div className="flex justify-between items-center">
                   <span>Subtotal ({activeItems.reduce((acc, i) => acc + i.quantity, 0)} items)</span>
-                  <span className="font-semibold text-stone-900">
+                  <span className="font-price font-semibold text-stone-900">
                     ₹{subtotal.toLocaleString('en-IN')}
                   </span>
                 </div>
@@ -385,12 +390,12 @@ export const Cart = () => {
                 {discountAmount > 0 ? (
                   <div className="flex justify-between items-center text-[#18523D] font-semibold">
                     <span>Discount</span>
-                    <span>- ₹{discountAmount.toLocaleString('en-IN')}</span>
+                    <span className="font-price">- ₹{discountAmount.toLocaleString('en-IN')}</span>
                   </div>
                 ) : (
                   <div className="flex justify-between items-center text-stone-400">
                     <span>Discount</span>
-                    <span>- ₹0</span>
+                    <span className="font-price">- ₹0</span>
                   </div>
                 )}
 
@@ -441,7 +446,7 @@ export const Cart = () => {
                 {/* GST (5%) */}
                 <div className="flex justify-between items-center pt-2">
                   <span>GST (5%)</span>
-                  <span className="font-semibold text-stone-900">
+                  <span className="font-price font-semibold text-stone-900">
                     ₹{taxAmount.toLocaleString('en-IN')}
                   </span>
                 </div>
@@ -458,7 +463,7 @@ export const Cart = () => {
                 <div className="pt-4 border-t border-stone-200">
                   <div className="flex justify-between items-baseline">
                     <span className="text-sm font-bold text-stone-900">Total</span>
-                    <span className="text-xl font-bold text-[#09231A]">
+                    <span className="font-price text-xl font-bold text-[#09231A]">
                       ₹{totalAmount.toLocaleString('en-IN')}
                     </span>
                   </div>
@@ -630,14 +635,14 @@ export const Cart = () => {
                       >
                         {p.name}
                       </Link>
-                      <p className="text-xs sm:text-sm font-bold text-[#09231A] pt-1">
+                      <p className="font-price text-xs sm:text-sm font-bold text-[#09231A] pt-1">
                         ₹{p.price.toLocaleString('en-IN')}
                       </p>
                     </div>
 
                     <button
                       type="button"
-                      onClick={() => addToCart(p, p.sizes?.[0] || 'Standard', 1)}
+                      onClick={() => addToCart(p, getDefaultCartSize(p), 1)}
                       className="w-full bg-[#E5C786] hover:bg-[#D4AF37] text-[#09231A] py-2 px-3 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
                     >
                       <ShoppingBag className="w-3.5 h-3.5" />

@@ -18,6 +18,7 @@ import {
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { apiClient, API_ENDPOINTS, RAZORPAY_KEY_ID } from '../config';
+import { isSareeProduct } from '../utils/productHelpers';
 
 
 import {
@@ -767,13 +768,13 @@ export const Checkout = () => {
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-stone-900 truncate">{item.product.name}</p>
                     <p className="text-stone-500 text-[11px]">
-                      Size: {item.size} &bull; Qty: {item.quantity}
+                      {!isSareeProduct(item.product) && <>Size: {item.size} &bull; </>}Qty: {item.quantity}
                     </p>
-                    <p className="text-[10px] text-stone-400">
+                    <p className="font-price text-[10px] text-stone-400">
                       GST (5%): ₹{Math.round(((item.product.price + (item.stitchingFee || 0)) * item.quantity) * 0.05).toLocaleString('en-IN')}
                     </p>
                   </div>
-                  <span className="font-bold text-stone-900">
+                  <span className="font-price font-bold text-stone-900">
                     ₹{((item.product.price + item.stitchingFee) * item.quantity).toLocaleString('en-IN')}
                   </span>
                 </div>
@@ -837,27 +838,27 @@ export const Checkout = () => {
             <div className="space-y-2 pt-4 border-t border-stone-200 text-xs text-stone-600">
               <div className="flex justify-between">
                 <span>Subtotal</span>
-                <span className="font-semibold text-stone-900">₹{subtotal.toLocaleString('en-IN')}</span>
+                <span className="font-price font-semibold text-stone-900">₹{subtotal.toLocaleString('en-IN')}</span>
               </div>
               {discountAmount > 0 && (
                 <div className="flex justify-between text-[#18523D] font-semibold">
                   <span>Discount</span>
-                  <span>-₹{discountAmount.toLocaleString('en-IN')}</span>
+                  <span className="font-price">-₹{discountAmount.toLocaleString('en-IN')}</span>
                 </div>
               )}
               <div className="flex justify-between">
                 <span>GST (5%)</span>
-                <span className="font-semibold text-stone-900">₹{taxAmount.toLocaleString('en-IN')}</span>
+                <span className="font-price font-semibold text-stone-900">₹{taxAmount.toLocaleString('en-IN')}</span>
               </div>
               <div className="flex justify-between">
                 <span>Shipping</span>
-                <span className="font-semibold text-[#18523D]">
+                <span className="font-price font-semibold text-[#18523D]">
                   {shippingFee === 0 ? 'Free (Complimentary)' : `₹${shippingFee}`}
                 </span>
               </div>
               <div className="flex justify-between items-baseline pt-3 border-t border-stone-200 text-base font-bold text-[#09231A]">
                 <span>Payable Amount</span>
-                <span className="text-xl">₹{finalTotal.toLocaleString('en-IN')}</span>
+                <span className="font-price text-xl">₹{finalTotal.toLocaleString('en-IN')}</span>
               </div>
             </div>
 
@@ -883,7 +884,7 @@ export const Checkout = () => {
               ) : (
                 <>
                   <Lock className="w-4 h-4 text-[#D4AF37]" />
-                  <span>Pay via Razorpay &bull; ₹{finalTotal.toLocaleString('en-IN')}</span>
+                  <span>Pay via Razorpay &bull; <span className="font-price">₹{finalTotal.toLocaleString('en-IN')}</span></span>
                 </>
               )}
             </button>

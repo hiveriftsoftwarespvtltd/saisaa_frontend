@@ -28,6 +28,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { ProductCard } from '../components/ProductCard';
 import { ProductPhotoFrame } from '../components/common/ProductPhotoFrame';
+import { isSareeProduct } from '../utils/productHelpers';
 import {
   ProductDetailsSkeleton,
   ProductGridSkeleton,
@@ -203,7 +204,9 @@ export const ProductDetails = () => {
     };
   }, [product?.id, product?.category, id]);
 
-  const isUnstitched = Boolean(
+  const isSaree = isSareeProduct(product) || (typeof id === 'string' && id.toLowerCase().includes('saree'));
+
+  const isUnstitched = !isSaree && Boolean(
     (typeof product?.category === 'string' && product.category.toLowerCase().includes('unstitched')) ||
     (typeof product?.subCategory === 'string' && product.subCategory.toLowerCase().includes('unstitched')) ||
     (typeof product?.name === 'string' && product.name.toLowerCase().includes('unstitched')) ||
@@ -212,7 +215,7 @@ export const ProductDetails = () => {
     (Array.isArray(product?.tags) && product.tags.some((t) => typeof t === 'string' && t.toLowerCase().includes('unstitched')))
   );
 
-  const isFreeSize = Boolean(
+  const isFreeSize = !isSaree && Boolean(
     product?.isFreeSize === true ||
     (Array.isArray(product?.sizes) && (
       product.sizes.includes('Free Size') ||
@@ -225,7 +228,9 @@ export const ProductDetails = () => {
 
   const [activeImage, setActiveImage] = useState(0);
   const [selectedSize, setSelectedSize] = useState(() =>
-    isUnstitched
+    isSaree
+      ? 'Standard'
+      : isUnstitched
       ? 'Unstitched (Free Size)'
       : isFreeSize
       ? 'Free Size'
@@ -234,9 +239,11 @@ export const ProductDetails = () => {
   const [quantity, setQuantity] = useState(1);
   const [pincode, setPincode] = useState('');
 
-  // Synchronize size when product loads or switches to/from free size/unstitched
+  // Synchronize size when product loads or switches category
   useEffect(() => {
-    if (isUnstitched) {
+    if (isSaree) {
+      setSelectedSize('Standard');
+    } else if (isUnstitched) {
       setSelectedSize('Unstitched (Free Size)');
     } else if (isFreeSize) {
       setSelectedSize('Free Size');
@@ -245,7 +252,7 @@ export const ProductDetails = () => {
         setSelectedSize(product.sizes[0]);
       }
     }
-  }, [product?.id, product?.category, product?.subCategory, product?.name, product?.slug, product?.isFreeSize, isUnstitched, isFreeSize]);
+  }, [product?.id, product?.category, product?.subCategory, product?.name, product?.slug, product?.isFreeSize, isSaree, isUnstitched, isFreeSize]);
   const [pincodeStatus, setPincodeStatus] = useState(null);
   const [activeTab, setActiveTab] = useState('details');
 
@@ -409,8 +416,8 @@ export const ProductDetails = () => {
     }
   };
 
-  // Dynamic price calculation according to selected size variant
-  const activeVariant = Array.isArray(product?.sizeVariants)
+  // Dynamic price calculation according to selected size variant (not applied to Sarees)
+  const activeVariant = !isSaree && Array.isArray(product?.sizeVariants)
     ? product.sizeVariants.find((v) => v.size === selectedSize)
     : null;
 
@@ -434,7 +441,7 @@ export const ProductDetails = () => {
         price: currentPrice,
         originalPrice: currentOriginalPrice,
       },
-      isUnstitched ? 'Unstitched (Free Size)' : selectedSize,
+      isSaree ? 'Standard' : isUnstitched ? 'Unstitched (Free Size)' : selectedSize,
       quantity
     );
   };
@@ -446,7 +453,7 @@ export const ProductDetails = () => {
         price: currentPrice,
         originalPrice: currentOriginalPrice,
       },
-      isUnstitched ? 'Unstitched (Free Size)' : selectedSize,
+      isSaree ? 'Standard' : isUnstitched ? 'Unstitched (Free Size)' : selectedSize,
       quantity
     );
     navigate('/checkout');
@@ -632,11 +639,11 @@ export const ProductDetails = () => {
           {/* Pricing */}
           <div className="p-4 rounded-xl bg-white border border-[#D4AF37]/25 shadow-sm space-y-1">
             <div className="flex items-baseline gap-3">
-              <span className="text-3xl font-bold text-[#09231A]">
+              <span className="font-price text-3xl font-bold text-[#09231A]">
                 ₹{currentPrice.toLocaleString('en-IN')}
               </span>
               {currentOriginalPrice && (
-                <span className="text-base text-stone-400 line-through">
+                <span className="font-price text-base text-stone-400 line-through">
                   ₹{currentOriginalPrice.toLocaleString('en-IN')}
                 </span>
               )}
@@ -656,8 +663,8 @@ export const ProductDetails = () => {
             {product.description}
           </p>
 
-          {/* Size Selection */}
-          {isFreeSize ? (
+          {/* Size Selection (Hidden for Sarees) */}
+          {!isSaree && (isFreeSize ? (
             <div className="p-3.5 bg-[#FAF7F2] border border-[#D4AF37]/35 rounded-xl flex items-center justify-between shadow-2xs">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-[#18523D]/10 flex items-center justify-center text-[#18523D] shrink-0">
@@ -709,7 +716,7 @@ export const ProductDetails = () => {
                       <span>{sz}</span>
                       {variant?.price ? (
                         <span
-                          className={`text-[10px] font-mono ${
+                          className={`font-price text-[10px] font-semibold ${
                             selectedSize === sz ? 'text-[#D4AF37]' : 'text-stone-500'
                           }`}
                         >
@@ -721,7 +728,7 @@ export const ProductDetails = () => {
                 })}
               </div>
             </div>
-          )}
+          ))}
 
           {/* Quantity Selector */}
           <div className="flex items-center justify-between py-3 border-y border-stone-200/80">
@@ -1330,7 +1337,7 @@ export const ProductDetails = () => {
       <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#D4AF37]/30 px-4 py-3 shadow-[0_-4px_25px_rgba(0,0,0,0.12)] flex items-center justify-between gap-3">
         <div className="flex flex-col shrink-0 min-w-[70px]">
           <span className="text-[10px] uppercase font-bold text-stone-400 leading-none">Total</span>
-          <span className="text-base font-bold text-[#09231A] leading-tight">₹{(product.price * quantity).toLocaleString('en-IN')}</span>
+          <span className="font-price text-base font-bold text-[#09231A] leading-tight">₹{(currentPrice * quantity).toLocaleString('en-IN')}</span>
         </div>
         <div className="flex-1 flex items-center gap-2">
           <button

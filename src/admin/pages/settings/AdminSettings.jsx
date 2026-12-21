@@ -22,7 +22,6 @@ export const AdminSettings = () => {
     tagline: 'Luxury Ethnic Wear — Suits, Sarees & Kurtis',
     supportEmail: 'pooja.vishwakarma84@gmail.com',
     supportPhone: '+91 9116863306',
-    address: 'Saisaa Mansion, 42 Heritage Boulevard, New Delhi, 110003',
     currency: 'INR (₹)',
     gstNumber: '07AAACS1429B1Z8',
   });
@@ -169,18 +168,6 @@ export const AdminSettings = () => {
                 className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 focus:outline-none focus:border-[#0A261C]"
               />
             </div>
-          </div>
-
-          <div className="text-xs">
-            <label className="block font-semibold uppercase tracking-wider text-stone-700 mb-1">
-              Flagship Studio Address
-            </label>
-            <textarea
-              rows={2}
-              value={storeSettings.address}
-              onChange={(e) => setStoreSettings({ ...storeSettings, address: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 focus:outline-none focus:border-[#0A261C]"
-            />
           </div>
 
           <div className="pt-2">

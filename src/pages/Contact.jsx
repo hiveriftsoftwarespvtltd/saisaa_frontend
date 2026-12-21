@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Mail, Phone, MapPin, MessageCircle, Clock, Send, Check, User, Loader2 } from 'lucide-react';
+import { Mail, Phone, MessageCircle, Clock, Send, Check, User, Loader2 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { PageHeroBanner } from '../components/PageHeroBanner';
 import { apiClient, API_ENDPOINTS } from '../config';
@@ -65,14 +65,14 @@ export const Contact = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-        {/* Left: Contact Info & Studio */}
+        {/* Left: Contact Info & Support */}
         <div className="lg:col-span-5 space-y-8">
           <div className="bg-[#09231A] text-stone-200 rounded-3xl p-8 border border-[#D4AF37]/35 shadow-xl space-y-6">
             <h3 className="font-serif text-2xl font-bold text-[#F7E7BE]">
-              Visit Our Store
+              Customer Support
             </h3>
             <p className="text-xs text-stone-300 leading-relaxed">
-              Visit our New Delhi store to check our fabrics, see our latest designs, and get help with custom sizing.
+              Reach out to our team for fabric details, order support, or help with custom sizing.
             </p>
 
             <div className="space-y-4 pt-2 text-xs">
@@ -111,17 +111,9 @@ export const Contact = () => {
               </div>
 
               <div className="flex items-start gap-3">
-                <MapPin className="w-5 h-5 text-[#D4AF37] shrink-0 mt-0.5" />
-                <div>
-                  <strong className="text-white block font-semibold">Address</strong>
-                  <span>Saisaa Store, 42 Heritage Boulevard, New Delhi, 110003</span>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
                 <Clock className="w-5 h-5 text-[#D4AF37] shrink-0 mt-0.5" />
                 <div>
-                  <strong className="text-white block font-semibold">Store Hours</strong>
+                  <strong className="text-white block font-semibold">Support Hours</strong>
                   <span>Tuesday &ndash; Sunday: 11:00 AM &ndash; 8:00 PM</span>
                 </div>
               </div>

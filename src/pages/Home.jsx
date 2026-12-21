@@ -54,7 +54,7 @@ const DEFAULT_OUR_STORY = [
       "At Saisaa, we celebrate the timeless beauty of Indian heritage with contemporary designs for today's woman. Our collections are crafted to bring elegance, tradition, and lasting confidence into your everyday moments.",
     ctaText: 'Our Story',
     ctaLink: '/about',
-    image: '/images/maroon-story.jpg',
+    image: '/images/saree-2456-story.jpg',
     objectPosition: 'center top',
     pillars: ['Style', 'Tradition', 'Confidence'],
     badgeLabel: 'SAISAA HERITAGE',
@@ -64,6 +64,9 @@ const DEFAULT_OUR_STORY = [
 
 const resolveMediaUrl = (raw, fallback = '/images/saree-arch.jpg') => {
   if (!raw) return fallback;
+  if (raw.trim() === '/images/maroon-story.jpg') {
+    return '/images/saree-2456-story.jpg';
+  }
   const normalized = raw.startsWith('http://api.saisaa.com/')
     ? raw.replace('http://api.saisaa.com/', 'https://api.saisaa.com/')
     : raw;
@@ -711,7 +714,7 @@ export const Home = () => {
           Array.isArray(story.pillars) && story.pillars.length > 0
             ? story.pillars
             : ['Style', 'Tradition', 'Confidence'];
-        const storyImgSrc = resolveMediaUrl(story.image, '/images/maroon-story.jpg');
+        const storyImgSrc = resolveMediaUrl(story.image, '/images/saree-2456-story.jpg');
 
         return (
           <section className="pt-6 pb-14 lg:pt-8 lg:pb-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

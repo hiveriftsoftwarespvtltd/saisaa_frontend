@@ -131,7 +131,10 @@ export const AdminOrders = () => {
               {items[0]?.name}
             </p>
             <span className="text-[10px] text-stone-400">
-              Size: {items[0]?.size || 'Standard'} &bull; Qty: {items[0]?.quantity || 1}
+              {!/saree/i.test(items[0]?.name || items[0]?.category || '') && (
+                <>Size: {items[0]?.size || 'Standard'} &bull; </>
+              )}
+              Qty: {items[0]?.quantity || 1}
               {items.length > 1 && ` (+${items.length - 1} more)`}
             </span>
           </div>

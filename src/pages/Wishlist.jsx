@@ -15,6 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import { PageHeroBanner } from '../components/PageHeroBanner';
 import { ProductGridSkeleton } from '../components/common/BrandLoader';
 import { ProductPhotoFrame } from '../components/common/ProductPhotoFrame';
+import { getDefaultCartSize } from '../utils/productHelpers';
 
 export const Wishlist = () => {
   const { wishlist, removeFromWishlist, clearWishlist, isLoading, isSyncing } = useWishlist();
@@ -22,7 +23,7 @@ export const Wishlist = () => {
   const { isAuthenticated, user } = useAuth();
 
   const handleMoveToCart = (product) => {
-    const defaultSize = (product.sizes && product.sizes[0]) || 'Standard';
+    const defaultSize = getDefaultCartSize(product);
     addToCart(product, defaultSize, 1);
     removeFromWishlist(product.id || product._id);
   };
@@ -164,7 +165,7 @@ export const Wishlist = () => {
                         <h4 className="font-serif text-sm font-bold text-stone-900 line-clamp-1 mt-0.5">
                           {product.name}
                         </h4>
-                        <p className="text-sm font-semibold text-[#09231A] mt-1">
+                        <p className="font-price text-sm font-semibold text-[#09231A] mt-1">
                           ₹{Number(product.price || 0).toLocaleString('en-IN')}
                         </p>
                       </div>

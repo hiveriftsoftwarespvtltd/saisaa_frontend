@@ -6,6 +6,7 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { DataTable } from '../../components/common/DataTable';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
+import { isSareeProduct } from '../../../utils/productHelpers';
 
 export const AdminProducts = () => {
   const { products, deleteProduct, isLoadingProducts, productError, refreshProducts } = useAdmin();
@@ -138,7 +139,8 @@ export const AdminProducts = () => {
       label: 'Price',
       sortable: true,
       render: (price, row) => {
-        const hasVariants = Array.isArray(row.sizeVariants) && row.sizeVariants.length > 0;
+        const isSaree = isSareeProduct(row);
+        const hasVariants = !isSaree && Array.isArray(row.sizeVariants) && row.sizeVariants.length > 0;
         const prices = hasVariants
           ? row.sizeVariants.map((v) => Number(v.price)).filter((p) => !isNaN(p))
           : [];

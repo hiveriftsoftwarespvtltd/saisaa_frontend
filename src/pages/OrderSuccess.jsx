@@ -21,6 +21,7 @@ import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { useAuth } from '../context/AuthContext';
 import { PRODUCTS } from '../data/products';
+import { isSareeProduct, getDefaultCartSize } from '../utils/productHelpers';
 
 export const OrderSuccess = () => {
   const navigate = useNavigate();
@@ -64,7 +65,13 @@ export const OrderSuccess = () => {
     ? savedOrder.items.map((it, idx) => ({
         id: it.id || it.product?.id || `ord-item-${idx}`,
         name: it.product?.name || it.name || 'Saisaa Luxury Creation',
-        color: it.color || (it.size ? `Size: ${it.size}` : 'Standard Edition'),
+        color:
+          it.color ||
+          (isSareeProduct(it.product || it) || /saree/i.test(it.product?.name || it.name || '')
+            ? 'Standard Edition'
+            : it.size
+            ? `Size: ${it.size}`
+            : 'Standard Edition'),
         fabric: it.product?.fabric || 'Luxury Artisanal Blend',
         qty: it.quantity || 1,
         price: it.product?.price || it.price || 0,
@@ -309,7 +316,7 @@ export const OrderSuccess = () => {
                         <p className="text-[11px] sm:text-xs text-stone-500">
                           Color: {item.color} &bull; Fabric: {item.fabric} &bull; Qty: {item.qty}
                         </p>
-                        <p className="text-xs sm:text-sm font-bold text-[#09231A]">
+                        <p className="font-price text-xs sm:text-sm font-bold text-[#09231A]">
                           ₹{item.price.toLocaleString('en-IN')}
                         </p>
                       </div>
@@ -368,18 +375,18 @@ export const OrderSuccess = () => {
               <div className="space-y-2.5 text-xs text-stone-600">
                 <div className="flex justify-between">
                   <span>Subtotal ({orderItems.length} items)</span>
-                  <span className="font-semibold text-stone-900">₹{subtotal.toLocaleString('en-IN')}</span>
+                  <span className="font-price font-semibold text-stone-900">₹{subtotal.toLocaleString('en-IN')}</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span>Shipping Charges</span>
-                  <span className="text-[#18523D] font-bold uppercase text-[11px]">
+                  <span className="font-price text-[#18523D] font-bold uppercase text-[11px]">
                     {savedOrder?.shipping && savedOrder.shipping > 0 ? `₹${savedOrder.shipping}` : 'FREE (Complimentary)'}
                   </span>
                 </div>
                 {(savedOrder?.tax > 0 || subtotal > 0) && (
                   <div className="flex justify-between items-center">
                     <span>GST (5%)</span>
-                    <span className="font-semibold text-stone-900">
+                    <span className="font-price font-semibold text-stone-900">
                       ₹{(savedOrder?.tax ?? Math.round(subtotal * 0.05)).toLocaleString('en-IN')}
                     </span>
                   </div>
@@ -387,7 +394,7 @@ export const OrderSuccess = () => {
                 {discount > 0 && (
                   <div className="flex justify-between items-center text-[#18523D] font-semibold">
                     <span>Discount</span>
-                    <span>- ₹{discount.toLocaleString('en-IN')}</span>
+                    <span className="font-price">- ₹{discount.toLocaleString('en-IN')}</span>
                   </div>
                 )}
 
@@ -396,7 +403,7 @@ export const OrderSuccess = () => {
                     <span className="text-sm font-bold text-stone-900 block">Total Amount</span>
                     <span className="text-[10px] text-stone-400">Inclusive of all taxes</span>
                   </div>
-                  <span className="text-lg font-bold text-[#09231A]">
+                  <span className="font-price text-lg font-bold text-[#09231A]">
                     ₹{totalAmount.toLocaleString('en-IN')}
                   </span>
                 </div>
@@ -421,7 +428,7 @@ export const OrderSuccess = () => {
                 </div>
 
                 <div className="text-right">
-                  <span className="font-bold text-xs text-stone-900 block">₹{totalAmount.toLocaleString('en-IN')}</span>
+                  <span className="font-price font-bold text-xs text-stone-900 block">₹{totalAmount.toLocaleString('en-IN')}</span>
                   <span className="text-[10px] bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded-full border border-emerald-200 inline-block mt-0.5">
                     Confirmed
                   </span>
@@ -553,7 +560,7 @@ export const OrderSuccess = () => {
                     >
                       {p.name}
                     </Link>
-                    <p className="text-xs sm:text-sm font-bold text-[#09231A] pt-1">
+                    <p className="font-price text-xs sm:text-sm font-bold text-[#09231A] pt-1">
                       ₹{p.price.toLocaleString('en-IN')}
                     </p>
                   </div>
@@ -561,7 +568,7 @@ export const OrderSuccess = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      addToCart(p, p.sizes?.[0] || 'Standard', 1);
+                      addToCart(p, getDefaultCartSize(p), 1);
                     }}
                     className="w-full bg-[#E5C786] hover:bg-[#D4AF37] text-[#09231A] py-2 px-3 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 transition-all"
                   >

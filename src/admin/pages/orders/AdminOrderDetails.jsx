@@ -117,7 +117,12 @@ export const AdminOrderDetails = () => {
                         {item.name}
                       </h4>
                       <p className="text-xs text-stone-400 mt-0.5">
-                        Size: <strong className="text-stone-700">{item.size || 'Standard'}</strong> &bull; Qty: <strong className="text-stone-700">{item.quantity}</strong>
+                        {!/saree/i.test(item.name || item.category || '') && (
+                          <>
+                            Size: <strong className="text-stone-700">{item.size || 'Standard'}</strong> &bull;{' '}
+                          </>
+                        )}
+                        Qty: <strong className="text-stone-700">{item.quantity}</strong>
                       </p>
                       <p className="text-xs font-semibold text-[#0A261C] mt-1">
                         ₹{item.price.toLocaleString('en-IN')} each
